@@ -67,4 +67,4 @@ The client retries once. These all render a reason on the page and put the path 
 
 ## Notes
 
-One learner, no accounts. The demo profile is fictional. Decisions are in `.worklog/README.md`.
+One learner, no accounts. The demo profile is fictional. Decisions are in `.worklog/README.md`. A scrubbed coding-agent transcript is in `session-log.md`.
