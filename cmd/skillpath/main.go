@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"skillpath/internal/agent"
 	"skillpath/internal/catalog"
 	"skillpath/internal/graph"
 	"skillpath/internal/profile"
@@ -26,7 +27,7 @@ func main() {
 		os.Exit(1)
 	}
 	store := profile.NewStore(getenv("DATA_FILE", filepath.Join("data", "profile.json")))
-	srv, err := web.New(logger, skills, store)
+	srv, err := web.New(logger, skills, store, agent.FromEnv())
 	if err != nil {
 		logger.Error("setup failed", "err", err)
 		os.Exit(1)
@@ -38,7 +39,7 @@ func main() {
 		Handler:           srv.Routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      90 * time.Second,
+		WriteTimeout:      3 * time.Minute,
 		IdleTimeout:       60 * time.Second,
 	}
 

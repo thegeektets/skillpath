@@ -12,9 +12,11 @@ import (
 	"strconv"
 	"strings"
 
+	"skillpath/internal/agent"
 	"skillpath/internal/catalog"
 	"skillpath/internal/gap"
 	"skillpath/internal/graph"
+	"skillpath/internal/path"
 	"skillpath/internal/profile"
 )
 
@@ -23,14 +25,15 @@ var templateFS embed.FS
 
 // Server renders the local UI and stores one profile.
 type Server struct {
-	log   *slog.Logger
-	tpl   *template.Template
-	graph *graph.Graph
-	store *profile.Store
+	log        *slog.Logger
+	tpl        *template.Template
+	graph      *graph.Graph
+	store      *profile.Store
+	challenger agent.Challenger
 }
 
 // New parses the page template.
-func New(log *slog.Logger, skills *graph.Graph, store *profile.Store) (*Server, error) {
+func New(log *slog.Logger, skills *graph.Graph, store *profile.Store, challenger agent.Challenger) (*Server, error) {
 	if log == nil {
 		log = slog.Default()
 	}
@@ -40,11 +43,14 @@ func New(log *slog.Logger, skills *graph.Graph, store *profile.Store) (*Server, 
 	if store == nil {
 		return nil, fmt.Errorf("profile store is nil")
 	}
+	if challenger == nil {
+		return nil, fmt.Errorf("agent is nil")
+	}
 	tpl, err := template.ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
-	return &Server{log: log, tpl: tpl, graph: skills, store: store}, nil
+	return &Server{log: log, tpl: tpl, graph: skills, store: store, challenger: challenger}, nil
 }
 
 // Routes returns the service mux.
@@ -61,6 +67,10 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /gap/remove", s.removeGapSkill)
 	mux.HandleFunc("POST /progress/done", s.markDone)
 	mux.HandleFunc("POST /progress/undo", s.undoDone)
+	mux.HandleFunc("POST /agent/challenge", s.challenge)
+	mux.HandleFunc("POST /agent/fallback", s.challengeFallback)
+	mux.HandleFunc("POST /agent/accept", s.acceptOrder)
+	mux.HandleFunc("POST /agent/reset", s.resetOrder)
 	return mux
 }
 
@@ -205,6 +215,85 @@ func (s *Server) markDone(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) challenge(w http.ResponseWriter, r *http.Request) {
+	s.askAgent(w, r, "")
+}
+
+func (s *Server) challengeFallback(w http.ResponseWriter, r *http.Request) {
+	s.askAgent(w, r, "timeout")
+}
+
+func (s *Server) askAgent(w http.ResponseWriter, r *http.Request, simulate string) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		if len(p.PathSkillIDs) == 0 {
+			return "", inputError("There are no steps to reorder.")
+		}
+		result := s.challenger.Challenge(r.Context(), s.agentInput(*p, simulate))
+		if result.Fallback {
+			if err := s.useTaxonomy(p); err != nil {
+				return "", err
+			}
+			s.log.Info("agent fallback", "attempts", result.Attempts, "reason", result.Reason)
+		}
+		p.Proposal = &profile.Proposal{
+			Fallback: result.Fallback,
+			Reason:   result.Reason,
+			Attempts: result.Attempts,
+			Stance:   result.Stance,
+			Argument: result.Argument,
+			Order:    result.Order,
+		}
+		if result.Fallback {
+			return result.Reason, nil
+		}
+		return "The agent answered. Accept the order if you want the path to change.", nil
+	})
+}
+
+func (s *Server) acceptOrder(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		if p.Proposal == nil || p.Proposal.Fallback || !agent.ValidOrder(p.Proposal.Order, p.PathSkillIDs) {
+			return "", inputError("There is no usable agent order.")
+		}
+		p.PathSkillIDs = append([]int(nil), p.Proposal.Order...)
+		p.OrderSource = "agent"
+		return "Using the agent's order. Finished steps stay finished.", nil
+	})
+}
+
+func (s *Server) resetOrder(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		if err := s.useTaxonomy(p); err != nil {
+			return "", err
+		}
+		p.Proposal = nil
+		return "Back to the taxonomy order.", nil
+	})
+}
+
+func (s *Server) useTaxonomy(p *profile.Profile) error {
+	goal, ok := catalog.ByID(p.GoalID)
+	if !ok {
+		return inputError("Pick a goal first.")
+	}
+	required := gap.Required(goal.SkillIDs, p.ExtraSkillIDs, p.RemovedSkillIDs)
+	report, err := gap.Analyze(s.graph, goal, required, p.Known())
+	if err != nil {
+		return err
+	}
+	missing := make([]int, len(report.Missing))
+	for i, item := range report.Missing {
+		missing[i] = item.ID
+	}
+	fresh, err := path.Order(s.graph, missing)
+	if err != nil {
+		return err
+	}
+	p.PathSkillIDs = fresh
+	p.OrderSource = "taxonomy"
+	return nil
+}
+
 func (s *Server) undoDone(w http.ResponseWriter, r *http.Request) {
 	s.edit(w, r, func(p *profile.Profile) (string, error) {
 		id, err := s.skillID(r)
@@ -329,6 +418,27 @@ func parseYears(raw string) (float64, error) {
 		return 0, inputError("Years must be a number from 0 to 80.")
 	}
 	return years, nil
+}
+
+func (s *Server) agentInput(p profile.Profile, simulate string) agent.Input {
+	goal, _ := catalog.ByID(p.GoalID)
+	in := agent.Input{Goal: goal.Name, Experience: p.Experience, Simulate: simulate}
+	for _, skill := range p.Skills {
+		node, ok := s.graph.Get(skill.ID)
+		if !ok {
+			continue
+		}
+		in.Known = append(in.Known, agent.KnownSkill{Name: node.Name, Level: skill.Level, Years: formatYears(skill.Years)})
+	}
+	for i, id := range p.PathSkillIDs {
+		node, _ := s.graph.Get(id)
+		parent := ""
+		if parentNode, ok := s.graph.Parent(id); ok {
+			parent = parentNode.Name
+		}
+		in.Skills = append(in.Skills, agent.Skill{ID: id, Name: node.Name, Parent: parent, Position: i + 1})
+	}
+	return in
 }
 
 func contains(ids []int, id int) bool {

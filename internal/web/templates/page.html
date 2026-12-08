@@ -68,6 +68,7 @@
     .id { font-family: Consolas, monospace; font-size: 13px; }
     .note { display: block; font-size: 15px; }
     .badge { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 8px; font-size: 13px; }
+    .banner { background: #f8d6d2; border-radius: 8px; padding: 8px 10px; }
   </style>
 </head>
 <body>
@@ -209,7 +210,8 @@
       {{else if not .Steps}}
       <p>Nothing is missing for this goal.</p>
       {{else}}
-      <p>Parents come before children when both are missing. Otherwise steps are ordered by name. This order does not depend on a model.</p>
+      <p>Parents come before children when both are missing. Otherwise steps are ordered by name.</p>
+      {{if eq .OrderSource "agent"}}<p>This order came from the agent. Finished steps stayed finished.</p>{{end}}
       <ol class="skills">
         {{range .Steps}}
         <li data-step="{{.ID}}">
@@ -266,7 +268,45 @@
     </section>
     <section>
       <h2>5. Agent feature</h2>
-      <p class="pending">An LLM will argue with the step order. If that call fails, the page will say so and keep a non-LLM path.</p>
+      {{if not .HasProfile}}
+      <p class="pending">Save a profile before asking the agent to argue with the order.</p>
+      {{else}}
+      <p>The model can disagree with the step order. It has to use these exact skills. If the call fails, the path stays in taxonomy order and the reason stays on the page.</p>
+      <p class="meta">Current order source: {{if .OrderSource}}{{.OrderSource}}{{else}}taxonomy{{end}}.</p>
+      {{if .Proposal}}
+        {{if .Proposal.Fallback}}
+        <p class="banner" data-agent="fallback">{{.Proposal.Reason}}</p>
+        {{else}}
+        <p data-agent="{{.Proposal.Stance}}"><strong>{{.Proposal.Stance}}.</strong> {{.Proposal.Argument}}</p>
+        <p class="meta">Answered on attempt {{.Proposal.Attempts}}.</p>
+        <ol class="skills">
+          {{range .Proposal.Steps}}<li>{{.Position}}. {{.Name}}</li>{{end}}
+        </ol>
+        {{if .Proposal.Same}}
+        <p>That is already the path order.</p>
+        {{else}}
+        <form method="post" action="/agent/accept">
+          <button type="submit">Use this order</button>
+        </form>
+        {{end}}
+        {{end}}
+      {{end}}
+      {{if .Steps}}
+      <form method="post" action="/agent/challenge">
+        <button type="submit">Ask the agent to challenge this order</button>
+      </form>
+      <form method="post" action="/agent/fallback">
+        <button class="quiet" type="submit">Show what a failed call looks like</button>
+      </form>
+      {{if eq .OrderSource "agent"}}
+      <form method="post" action="/agent/reset">
+        <button class="quiet" type="submit">Back to taxonomy order</button>
+      </form>
+      {{end}}
+      {{else}}
+      <p>There are no missing steps to reorder.</p>
+      {{end}}
+      {{end}}
     </section>
   </main>
 </body>

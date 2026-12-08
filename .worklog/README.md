@@ -11,7 +11,7 @@ No names, emails, or account ids in this file.
 | Stack you built in | Go (standard library) |
 | Interface (API, CLI, UI, other) | Server-rendered UI on `net/http` |
 | Coding agent(s) and model(s) | Cursor, Grok 4.7 |
-| LLM used in the agent feature | Not chosen yet |
+| LLM used in the agent feature | OpenAI-compatible chat completions. Model from `LLM_MODEL`, default `gpt-4o-mini`. The key stays in the environment. |
 | Extensions built, if any | None |
 
 Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
@@ -75,8 +75,24 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** keep the checkmarks that still apply, and show the diff. The first path is not called a change. The same set of skills keeps its order.
 - **Why:** The useful question is "what happens to my progress", not "start over". Trade-off: a finished step that leaves the goal is cleared, so the checkmark is not a permanent skill on the profile. Adding the skill to the profile is a separate action.
 - **Agent's role:** The agent implemented the reconcile function and the mark-done controls. A test marks API done, removes Docker, and checks that API stays done and Docker is reported as removed.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `b12a0c1`
 - **Looking back:** Same rule. I would also write the change into a short history instead of keeping only the latest one.
+
+### D6. The agent reorders, or the page says the call failed
+
+- **When:** day 5
+- **Area:** agent setup
+- **Context:** The agent has to change the experience, and a failed model call has to be visible. The gap already works with no network.
+- **Options considered:** let the model invent required skills; let it only argue about the order of the current steps. On failure, log it and keep going, or show the reason and return to the taxonomy order.
+- **Choice:** the model may only return a permutation of the current steps. The learner accepts that order. Empty key, timeout with one retry, HTTP errors, and an invalid order all show a reason and restore the taxonomy order. A button simulates the timeout without a network call.
+- **Why:** A bad response cannot add a skill that is not on the path. The demo can show the failure without waiting for a real outage. Trade-off: the model cannot invent a goal that is not in the catalog.
+- **Agent's role:** The coding agent wrote the client, the permutation check, and the fallback copy. The failure text is on the page, not only in the log.
+- **Commits:** recorded after this commit
+- **Looking back:** Same split. A second model call that drafts a custom goal would be an extension on top of this.
+
+## Anything else
+
+Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4.
 
 ## Anything else
 

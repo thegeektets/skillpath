@@ -48,6 +48,9 @@ func (s *Server) syncPath(p *profile.Profile) error {
 	change := path.Reconcile(p.PathSkillIDs, fresh, p.DoneSkillIDs)
 	p.PathSkillIDs = change.Order
 	p.DoneSkillIDs = change.Done
+	if p.OrderSource == "" {
+		p.OrderSource = "taxonomy"
+	}
 	if change.Changed {
 		p.LastChange = &profile.PathChange{
 			Added:       change.Added,
@@ -55,6 +58,8 @@ func (s *Server) syncPath(p *profile.Profile) error {
 			KeptDone:    change.KeptDone,
 			DroppedDone: change.DroppedDone,
 		}
+		p.OrderSource = "taxonomy"
+		p.Proposal = nil
 	}
 	return nil
 }

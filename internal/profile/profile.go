@@ -32,6 +32,16 @@ type PathChange struct {
 	DroppedDone []int `json:"dropped_done,omitempty"`
 }
 
+// Proposal is the latest LLM attempt to reorder the path.
+type Proposal struct {
+	Fallback bool   `json:"fallback"`
+	Reason   string `json:"reason,omitempty"`
+	Attempts int    `json:"attempts"`
+	Stance   string `json:"stance,omitempty"`
+	Argument string `json:"argument,omitempty"`
+	Order    []int  `json:"order,omitempty"`
+}
+
 // Profile is the saved learner. A missing file means nobody is stored yet.
 type Profile struct {
 	DisplayName     string      `json:"display_name"`
@@ -43,7 +53,9 @@ type Profile struct {
 	Skills          []Skill     `json:"skills"`
 	DoneSkillIDs    []int       `json:"done_skill_ids,omitempty"`
 	PathSkillIDs    []int       `json:"path_skill_ids,omitempty"`
+	OrderSource     string      `json:"order_source,omitempty"`
 	LastChange      *PathChange `json:"last_change,omitempty"`
+	Proposal        *Proposal   `json:"proposal,omitempty"`
 }
 
 // ValidLevel reports whether the level is one of the three stored values.

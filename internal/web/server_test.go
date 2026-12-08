@@ -11,6 +11,9 @@ import (
 	"strings"
 	"testing"
 
+	"context"
+
+	"skillpath/internal/agent"
 	"skillpath/internal/graph"
 	"skillpath/internal/profile"
 )
@@ -99,6 +102,48 @@ func TestProgressSurvivesAPathChange(t *testing.T) {
 	}
 }
 
+func TestAgentReorderAndFallback(t *testing.T) {
+	srv := discardServer(t)
+	postThenGet(t, srv, "/profile/sample", nil)
+	srv.challenger = reverseAgent{}
+	body := postThenGet(t, srv, "/agent/challenge", nil)
+	if !strings.Contains(body, `data-agent="disagree"`) || !strings.Contains(body, "Start from the database end.") {
+		t.Fatal("expected the agent's argument")
+	}
+	body = postThenGet(t, srv, "/agent/accept", nil)
+	rest := strings.Index(body, `data-step="377"`)
+	api := strings.Index(body, `data-step="221"`)
+	if rest < 0 || api < 0 || rest > api {
+		t.Fatalf("REST at %d, API at %d", rest, api)
+	}
+	if !strings.Contains(body, "This order came from the agent") {
+		t.Fatal("path should show the agent as the source")
+	}
+
+	body = postThenGet(t, srv, "/agent/fallback", nil)
+	if !strings.Contains(body, `data-agent="fallback"`) || !strings.Contains(body, "simulated") {
+		t.Fatal("expected the visible timeout fallback")
+	}
+	rest = strings.Index(body, `data-step="377"`)
+	api = strings.Index(body, `data-step="221"`)
+	if api < 0 || rest < 0 || api > rest {
+		t.Fatal("a failed call should restore the taxonomy order")
+	}
+}
+
+type reverseAgent struct{}
+
+func (reverseAgent) Challenge(_ context.Context, in agent.Input) agent.Result {
+	if in.Simulate == "timeout" {
+		return agent.Result{Fallback: true, Attempts: 2, Reason: "The LLM call timed out after 2 attempts (12s each, simulated). Showing the taxonomy order."}
+	}
+	order := make([]int, len(in.Skills))
+	for i, skill := range in.Skills {
+		order[len(order)-1-i] = skill.ID
+	}
+	return agent.Result{Stance: "disagree", Argument: "Start from the database end.", Order: order, Attempts: 1}
+}
+
 func TestRejectsABlankProfile(t *testing.T) {
 	srv := discardServer(t)
 	body := postThenGet(t, srv, "/profile", url.Values{
@@ -160,7 +205,7 @@ func discardServer(t *testing.T) *Server {
 		t.Fatal(err)
 	}
 	store := profile.NewStore(filepath.Join(t.TempDir(), "profile.json"))
-	srv, err := New(slog.New(slog.NewTextHandler(io.Discard, nil)), skills, store)
+	srv, err := New(slog.New(slog.NewTextHandler(io.Discard, nil)), skills, store, &agent.Client{})
 	if err != nil {
 		t.Fatal(err)
 	}

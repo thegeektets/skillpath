@@ -1,8 +1,8 @@
 # skillpath
 
-A local service that stores a developer's skills and a goal, then shows the gap and a learning path.
+A local service that turns a developer's skills and a goal into a learning path.
 
-**Stack:** Go (standard library `net/http` and `html/template`).
+**Stack:** Go. Standard library only (`net/http`, `html/template`, `encoding/json`).
 
 Picked from the medium tier for a Python home stack. See `STACK_TIERS.md`.
 
@@ -16,14 +16,42 @@ go run ./cmd/skillpath
 
 Open http://localhost:8080
 
-The process reads `skills.json` from the working directory. Run it from the repository root.
+The process reads `skills.json` from the working directory. The profile is stored in `data/profile.json`, which is gitignored.
 
-## What works so far
+```
+go test ./...
+```
 
-Save a profile, or load the fictional demo profile. The page stores skills, a level, years, an experience note, and a goal. The gap lists what that goal still needs. Add or remove skills on the profile, or add or remove skills on the goal. Knowing a parent skill shortens the child step and does not hide it.
+## What the page does
 
-The profile is written to `data/profile.json`. That directory is gitignored.
+1. **Skill profile.** A display name, an experience note, years building software, and skills with a level (beginner, intermediate, or advanced) and years. Load the fictional demo profile to start from a Python developer aiming at a Go service.
+2. **Gap analysis.** Each goal is a hand-written list of skill ids from `skills.json`. That file is a taxonomy: `parent_id` is not a prerequisite. Knowing a parent shortens the child step and does not remove the child. Add or remove skills on the profile, or add or remove skills on the goal.
+3. **Learning path.** Missing skills are ordered parent-before-child, then by name.
+4. **Progress check.** Mark a step done and the page names the next pending step. If the gap changes, finished steps that are still required stay done. The page lists what was added, removed, kept, or dropped.
+5. **Agent feature.** An LLM can disagree with that order. It must return exactly the same skill ids, and nothing is reordered until you accept it.
 
-The learning path orders the missing skills: a parent comes first when it is also missing, and the rest are ordered by name. Mark a step done to see what comes next. If you add or remove a skill, finished steps that are still on the path stay done, and the page says what was added or removed.
+## When the LLM call fails
 
-The agent is not in this revision yet. See `.worklog/README.md`.
+The live call uses an OpenAI-compatible chat completions endpoint. Put these in the environment. Do not commit them.
+
+| Variable | Default |
+|---|---|
+| `LLM_API_KEY` | empty |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` |
+| `LLM_MODEL` | `gpt-4o-mini` |
+| `LLM_TIMEOUT` | `12s` |
+
+`.env.example` lists the same names with an empty key. `.env` is gitignored.
+
+The client retries once. These all render a reason on the page and put the path back on the taxonomy order:
+
+- no API key
+- timeout, once per attempt, using `LLM_TIMEOUT`
+- an HTTP error, including a rejected key
+- a response that is not a permutation of the current steps
+
+**Show what a failed call looks like** skips the network and shows the timeout fallback, so the failure does not depend on a real outage.
+
+## Notes
+
+One learner, no accounts. The demo profile is fictional. Decisions are in `.worklog/README.md`.

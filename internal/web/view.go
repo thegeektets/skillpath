@@ -25,7 +25,19 @@ type pageData struct {
 	Next          *stepView
 	Change        *changeView
 	Finished      bool
+	OrderSource   string
+	Proposal      *proposalView
 	Levels        []string
+}
+
+type proposalView struct {
+	Fallback bool
+	Reason   string
+	Attempts int
+	Stance   string
+	Argument string
+	Same     bool
+	Steps    []stepView
 }
 
 type stepView struct {
@@ -162,6 +174,8 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 	}
 	data.Finished = data.Next == nil
 	data.Change = s.changeView(current.LastChange)
+	data.OrderSource = current.OrderSource
+	data.Proposal = s.proposalView(current)
 	for i := range data.Goals {
 		data.Goals[i].Active = data.Goals[i].ID == goal.ID
 	}
@@ -198,6 +212,28 @@ func (s *Server) learningSteps(p profile.Profile, missing []gap.Item) []stepView
 		})
 	}
 	return steps
+}
+
+func (s *Server) proposalView(p profile.Profile) *proposalView {
+	if p.Proposal == nil {
+		return nil
+	}
+	view := &proposalView{
+		Fallback: p.Proposal.Fallback,
+		Reason:   p.Proposal.Reason,
+		Attempts: p.Proposal.Attempts,
+		Stance:   p.Proposal.Stance,
+		Argument: p.Proposal.Argument,
+		Same:     equalInts(p.Proposal.Order, p.PathSkillIDs),
+	}
+	for i, id := range p.Proposal.Order {
+		name := fmt.Sprintf("#%d", id)
+		if skill, ok := s.graph.Get(id); ok {
+			name = skill.Name
+		}
+		view.Steps = append(view.Steps, stepView{Position: i + 1, ID: id, Name: name})
+	}
+	return view
 }
 
 func (s *Server) changeView(change *profile.PathChange) *changeView {
