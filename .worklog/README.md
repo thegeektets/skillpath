@@ -147,7 +147,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** ink for buttons, the next control, and a finished step. The page background is a flat neutral. Amber stays on a path change. Rose stays on a failed model call.
 - **Why:** The sections should be readable in a recording without the accent competing with the text. Trade-off: a primary button no longer pops the way a bright accent does.
 - **Agent's role:** The agent removed the turquoise fills and checked the profile and progress pages.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `e3b79eb`
 - **Looking back:** Same restraint. A single accent on the next-step label would be enough if the page ever feels too flat.
 
 ## Anything else
