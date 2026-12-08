@@ -3,39 +3,48 @@ package web
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 
 	"skillpath/internal/catalog"
 	"skillpath/internal/gap"
 	"skillpath/internal/graph"
+	"skillpath/internal/profile"
 )
 
 //go:embed templates/*.html
 var templateFS embed.FS
 
-// Server renders the local UI.
+// Server renders the local UI and stores one profile.
 type Server struct {
 	log   *slog.Logger
 	tpl   *template.Template
 	graph *graph.Graph
+	store *profile.Store
 }
 
-// New parses the page template. The graph is the taxonomy from skills.json.
-func New(log *slog.Logger, skills *graph.Graph) (*Server, error) {
+// New parses the page template.
+func New(log *slog.Logger, skills *graph.Graph, store *profile.Store) (*Server, error) {
 	if log == nil {
 		log = slog.Default()
 	}
 	if skills == nil {
 		return nil, fmt.Errorf("skill graph is nil")
 	}
+	if store == nil {
+		return nil, fmt.Errorf("profile store is nil")
+	}
 	tpl, err := template.ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
-	return &Server{log: log, tpl: tpl, graph: skills}, nil
+	return &Server{log: log, tpl: tpl, graph: skills, store: store}, nil
 }
 
 // Routes returns the service mux.
@@ -43,11 +52,18 @@ func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", s.home)
 	mux.HandleFunc("GET /health", s.health)
+	mux.HandleFunc("POST /profile", s.saveProfile)
+	mux.HandleFunc("POST /profile/sample", s.loadSample)
+	mux.HandleFunc("POST /profile/reset", s.resetProfile)
+	mux.HandleFunc("POST /skills/add", s.addSkill)
+	mux.HandleFunc("POST /skills/remove", s.removeSkill)
+	mux.HandleFunc("POST /gap/add", s.addGapSkill)
+	mux.HandleFunc("POST /gap/remove", s.removeGapSkill)
 	return mux
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	data, err := s.page(r)
+	data, err := s.page(r, takeFlash(w, r))
 	if err != nil {
 		s.log.Error("build page", "err", err)
 		http.Error(w, "could not build the page", http.StatusInternalServerError)
@@ -65,82 +81,230 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte("ok\n"))
 }
 
-type pageData struct {
-	Goals        []goalView
-	Active       catalog.Goal
-	Missing      []itemView
-	Known        []itemView
-	MissingCount int
-	Notice       string
-}
-
-type goalView struct {
-	ID      string
-	Name    string
-	Kind    catalog.Kind
-	Summary string
-	Active  bool
-}
-
-type itemView struct {
-	ID   int
-	Name string
-	Note string
-}
-
-func (s *Server) page(r *http.Request) (pageData, error) {
-	active, notice := selectedGoal(r.URL.Query().Get("goal"))
-	report, err := gap.Analyze(s.graph, active, active.SkillIDs, nil)
+func (s *Server) saveProfile(w http.ResponseWriter, r *http.Request) {
+	if !s.parseForm(w, r) {
+		return
+	}
+	current, _, err := s.store.Load()
 	if err != nil {
-		return pageData{}, err
+		s.fail(w, "load profile", err)
+		return
 	}
-	data := pageData{
-		Active:       active,
-		Missing:      views(report.Missing),
-		Known:        views(report.Known),
-		MissingCount: len(report.Missing),
-		Notice:       notice,
+	name := strings.TrimSpace(r.FormValue("display_name"))
+	if name == "" {
+		s.redirect(w, r, "Add a display name.")
+		return
 	}
-	for _, goal := range catalog.Goals() {
-		data.Goals = append(data.Goals, goalView{
-			ID:      goal.ID,
-			Name:    goal.Name,
-			Kind:    goal.Kind,
-			Summary: goal.Summary,
-			Active:  goal.ID == active.ID,
+	years, err := parseYears(r.FormValue("years_overall"))
+	if err != nil {
+		s.redirect(w, r, err.Error())
+		return
+	}
+	goal, ok := catalog.ByID(r.FormValue("goal_id"))
+	if !ok {
+		s.redirect(w, r, "Pick a goal from the list.")
+		return
+	}
+	current.DisplayName = name
+	current.Experience = strings.TrimSpace(r.FormValue("experience"))
+	current.YearsOverall = years
+	current.SetGoal(goal.ID)
+	if err := s.store.Save(current); err != nil {
+		s.fail(w, "save profile", err)
+		return
+	}
+	s.redirect(w, r, "Profile saved.")
+}
+
+func (s *Server) loadSample(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.Save(profile.Sample()); err != nil {
+		s.fail(w, "save sample", err)
+		return
+	}
+	s.redirect(w, r, "Loaded the demo profile. SQL is already known, so PostgreSQL is a shorter step, not a skipped one.")
+}
+
+func (s *Server) resetProfile(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.Delete(); err != nil {
+		s.fail(w, "delete profile", err)
+		return
+	}
+	s.redirect(w, r, "Profile deleted.")
+}
+
+func (s *Server) addSkill(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, level, years, err := s.skillForm(r)
+		if err != nil {
+			return "", err
+		}
+		p.UpsertSkill(profile.Skill{ID: id, Level: level, Years: years})
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("Saved %s on the profile.", skill.Name), nil
+	})
+}
+
+func (s *Server) removeSkill(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, err := s.skillID(r)
+		if err != nil {
+			return "", err
+		}
+		p.RemoveSkill(id)
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("Removed %s from the profile.", skill.Name), nil
+	})
+}
+
+func (s *Server) addGapSkill(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, err := s.skillID(r)
+		if err != nil {
+			return "", err
+		}
+		goal, _ := catalog.ByID(p.GoalID)
+		p.AddRequired(id, goal.SkillIDs)
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("Added %s to this goal.", skill.Name), nil
+	})
+}
+
+func (s *Server) removeGapSkill(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, err := s.skillID(r)
+		if err != nil {
+			return "", err
+		}
+		goal, _ := catalog.ByID(p.GoalID)
+		required := gap.Required(goal.SkillIDs, p.ExtraSkillIDs, p.RemovedSkillIDs)
+		if !contains(required, id) {
+			return "", inputError("That skill is not on this goal.")
+		}
+		p.RemoveRequired(id, goal.SkillIDs)
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("Removed %s from this goal.", skill.Name), nil
+	})
+}
+
+func (s *Server) edit(w http.ResponseWriter, r *http.Request, fn func(*profile.Profile) (string, error)) {
+	if !s.parseForm(w, r) {
+		return
+	}
+	current, ok, err := s.store.Load()
+	if err != nil {
+		s.fail(w, "load profile", err)
+		return
+	}
+	if !ok {
+		s.redirect(w, r, "Save a profile first.")
+		return
+	}
+	msg, err := fn(&current)
+	if err != nil {
+		var bad inputError
+		if errors.As(err, &bad) {
+			s.redirect(w, r, bad.Error())
+			return
+		}
+		s.fail(w, "edit profile", err)
+		return
+	}
+	if err := s.store.Save(current); err != nil {
+		s.fail(w, "save profile", err)
+		return
+	}
+	s.redirect(w, r, msg)
+}
+
+func (s *Server) skillForm(r *http.Request) (int, string, float64, error) {
+	id, err := s.skillID(r)
+	if err != nil {
+		return 0, "", 0, err
+	}
+	level := r.FormValue("level")
+	if !profile.ValidLevel(level) {
+		return 0, "", 0, inputError("Pick a level: beginner, intermediate, or advanced.")
+	}
+	years, err := parseYears(r.FormValue("years"))
+	if err != nil {
+		return 0, "", 0, err
+	}
+	return id, level, years, nil
+}
+
+func (s *Server) skillID(r *http.Request) (int, error) {
+	id, err := strconv.Atoi(strings.TrimSpace(r.FormValue("id")))
+	if err != nil {
+		return 0, inputError("Pick a skill from the list.")
+	}
+	if _, ok := s.graph.Get(id); !ok {
+		return 0, inputError("That skill is not in the taxonomy.")
+	}
+	return id, nil
+}
+
+func (s *Server) parseForm(w http.ResponseWriter, r *http.Request) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := r.ParseForm(); err != nil {
+		s.redirect(w, r, "Could not read that form.")
+		return false
+	}
+	return true
+}
+
+func (s *Server) fail(w http.ResponseWriter, action string, err error) {
+	s.log.Error(action, "err", err)
+	http.Error(w, "could not update the profile", http.StatusInternalServerError)
+}
+
+func (s *Server) redirect(w http.ResponseWriter, r *http.Request, flash string) {
+	if flash != "" {
+		http.SetCookie(w, &http.Cookie{
+			Name:     "flash",
+			Value:    url.QueryEscape(flash),
+			Path:     "/",
+			MaxAge:   60,
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
 		})
 	}
-	return data, nil
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-func selectedGoal(id string) (catalog.Goal, string) {
-	if id == "" {
-		return catalog.Goals()[0], ""
+func takeFlash(w http.ResponseWriter, r *http.Request) string {
+	cookie, err := r.Cookie("flash")
+	if err != nil {
+		return ""
 	}
-	goal, ok := catalog.ByID(id)
-	if !ok {
-		return catalog.Goals()[0], "That goal is not in the catalog. Showing the Go service goal."
+	http.SetCookie(w, &http.Cookie{Name: "flash", Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
+	msg, err := url.QueryUnescape(cookie.Value)
+	if err != nil {
+		return ""
 	}
-	return goal, ""
+	return msg
 }
 
-func views(items []gap.Item) []itemView {
-	out := make([]itemView, 0, len(items))
-	for _, item := range items {
-		out = append(out, itemView{ID: item.ID, Name: item.Name, Note: note(item)})
+type inputError string
+
+func (e inputError) Error() string { return string(e) }
+
+func parseYears(raw string) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, inputError("Enter years as a number.")
 	}
-	return out
+	years, err := strconv.ParseFloat(raw, 64)
+	if err != nil || years < 0 || years > 80 {
+		return 0, inputError("Years must be a number from 0 to 80.")
+	}
+	return years, nil
 }
 
-func note(item gap.Item) string {
-	if item.BuildsOn == "" {
-		return "Root skill in the taxonomy. Nothing above it to skip."
+func contains(ids []int, id int) bool {
+	for _, existing := range ids {
+		if existing == id {
+			return true
+		}
 	}
-	if item.BuildsOnKnown {
-		return fmt.Sprintf("You already know %s, the parent skill, so this step is shorter. It is still required.", item.BuildsOn)
-	}
-	if item.KnownAncestor != "" {
-		return fmt.Sprintf("Builds on %s. You know %s, further up the tree.", item.BuildsOn, item.KnownAncestor)
-	}
-	return fmt.Sprintf("Builds on %s. That parent is not on the profile.", item.BuildsOn)
+	return false
 }

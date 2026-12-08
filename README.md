@@ -20,4 +20,8 @@ The process reads `skills.json` from the working directory. Run it from the repo
 
 ## What works so far
 
-Pick a goal on the home page. The gap lists the skills that goal needs, using `skills.json` as a taxonomy. Knowing a parent skill is a head start, not a reason to hide the child. The profile, adding and removing skills, the ordered path, progress, and the agent are not stored yet. See `.worklog/README.md`.
+Save a profile, or load the fictional demo profile. The page stores skills, a level, years, an experience note, and a goal. The gap lists what that goal still needs. Add or remove skills on the profile, or add or remove skills on the goal. Knowing a parent skill shortens the child step and does not hide it.
+
+The profile is written to `data/profile.json`. That directory is gitignored.
+
+The ordered path, progress, and the agent are not in this revision yet. See `.worklog/README.md`.

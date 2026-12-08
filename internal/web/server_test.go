@@ -5,41 +5,71 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"skillpath/internal/graph"
+	"skillpath/internal/profile"
 )
 
-func TestHomeShowsTheGapForTheDefaultGoal(t *testing.T) {
+func TestEmptyHomeAsksForAProfile(t *testing.T) {
 	srv := discardServer(t)
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	rr := httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusOK {
-		t.Fatalf("status %d, body %s", rr.Code, rr.Body.String())
-	}
-	body := rr.Body.String()
+	body := get(t, srv, "/")
 	for _, heading := range []string{"Skill profile", "Gap analysis", "Learning path", "Progress check", "Agent feature"} {
 		if !strings.Contains(body, heading) {
 			t.Fatalf("page missing %q", heading)
 		}
 	}
-	if !strings.Contains(body, "PostgreSQL") || !strings.Contains(body, "Builds on SQL") {
-		t.Fatal("gap did not show the PostgreSQL skill under SQL")
+	if !strings.Contains(body, "Save a profile") {
+		t.Fatal("expected the empty profile form")
+	}
+	if strings.Contains(body, `data-missing=`) {
+		t.Fatal("gap should wait for a profile")
 	}
 }
 
-func TestUnknownGoalFallsBack(t *testing.T) {
+func TestSampleProfileShowsTheSQLHeadStart(t *testing.T) {
 	srv := discardServer(t)
-	req := httptest.NewRequest(http.MethodGet, "/?goal=nope", nil)
-	rr := httptest.NewRecorder()
-	srv.Routes().ServeHTTP(rr, req)
-	if !strings.Contains(rr.Body.String(), "not in the catalog") {
-		t.Fatal("expected a notice for an unknown goal")
+	body := postThenGet(t, srv, "/profile/sample", nil)
+	if !strings.Contains(body, "You already know SQL") {
+		t.Fatal("PostgreSQL should mention the known SQL parent")
+	}
+	if !strings.Contains(body, `data-missing="14"`) {
+		t.Fatal("PostgreSQL should still be missing")
+	}
+	if !strings.Contains(body, `data-known="92"`) {
+		t.Fatal("SQL should be covered")
+	}
+	if !strings.Contains(body, "intermediate, 4 years") {
+		t.Fatal("profile should show the Python level")
+	}
+}
+
+func TestRemoveAndAddGoalSkills(t *testing.T) {
+	srv := discardServer(t)
+	postThenGet(t, srv, "/profile/sample", nil)
+	body := postThenGet(t, srv, "/gap/remove", url.Values{"id": {"13"}})
+	if strings.Contains(body, `data-missing="13"`) {
+		t.Fatal("Docker should leave the gap")
+	}
+	body = postThenGet(t, srv, "/gap/add", url.Values{"id": {"19"}})
+	if !strings.Contains(body, `data-missing="19"`) {
+		t.Fatal("Redis should join the gap")
+	}
+}
+
+func TestRejectsABlankProfile(t *testing.T) {
+	srv := discardServer(t)
+	body := postThenGet(t, srv, "/profile", url.Values{
+		"display_name":  {""},
+		"years_overall": {"1"},
+		"goal_id":       {"go-service"},
+	})
+	if !strings.Contains(body, "Add a display name") {
+		t.Fatal(body)
 	}
 }
 
@@ -53,13 +83,46 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func get(t *testing.T, srv *Server, path string) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	rr := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("GET %s status %d", path, rr.Code)
+	}
+	return rr.Body.String()
+}
+
+func postThenGet(t *testing.T, srv *Server, path string, form url.Values) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rr := httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rr, req)
+	if rr.Code != http.StatusSeeOther {
+		t.Fatalf("POST %s status %d body %s", path, rr.Code, rr.Body.String())
+	}
+	next := httptest.NewRequest(http.MethodGet, rr.Header().Get("Location"), nil)
+	for _, cookie := range rr.Result().Cookies() {
+		next.AddCookie(cookie)
+	}
+	rr = httptest.NewRecorder()
+	srv.Routes().ServeHTTP(rr, next)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("follow status %d", rr.Code)
+	}
+	return rr.Body.String()
+}
+
 func discardServer(t *testing.T) *Server {
 	t.Helper()
 	skills, err := graph.Load(filepath.Join(moduleRoot(t), "skills.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv, err := New(slog.New(slog.NewTextHandler(io.Discard, nil)), skills)
+	store := profile.NewStore(filepath.Join(t.TempDir(), "profile.json"))
+	srv, err := New(slog.New(slog.NewTextHandler(io.Discard, nil)), skills, store)
 	if err != nil {
 		t.Fatal(err)
 	}

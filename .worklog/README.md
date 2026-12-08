@@ -39,8 +39,20 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** a hand-written catalog of roles, projects, and stacks. Knowing a parent shortens the child step. It does not remove the child from the gap.
 - **Why:** The gap has to stay up when the LLM call fails, and the ids are easy to test against the file. Trade-off: a goal that is not in the catalog cannot be invented yet. People can still add and remove skills once a profile exists. Letting the model invent the gap would make the failure path the whole feature.
 - **Agent's role:** The agent was told the file is a tree, not a graph of requirements, and was corrected away from treating `parent_id` as "requires".
-- **Commits:** recorded when the next entry is written
+- **Commits:** `9553511`
 - **Looking back:** Same split. An LLM goal parser would be an extension on top of this catalog, not a replacement.
+
+### D3. Store one profile in a JSON file
+
+- **When:** day 5
+- **Area:** data, interface
+- **Context:** The profile has to keep skills, levels, experience, and a goal. Gap analysis also has to let someone add or remove skills, and those edits have to survive a refresh.
+- **Options considered:** SQLite; an in-memory map; one JSON file for a single local learner.
+- **Choice:** `data/profile.json`, written atomically, and gitignored.
+- **Why:** There is nothing to install, and the file holds no secrets. One learner is enough for a local demo. Trade-off: it is not a multi-user service.
+- **Agent's role:** The agent wrote the store and the forms. The sample profile is fictional: a Python developer aiming at a Go service. No client data.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same choice at this deadline. Named accounts would be an extension.
 
 ## Anything else
 

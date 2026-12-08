@@ -5,10 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"skillpath/internal/catalog"
 	"skillpath/internal/graph"
+	"skillpath/internal/profile"
 	"skillpath/internal/web"
 )
 
@@ -23,7 +25,8 @@ func main() {
 		logger.Error("goal catalog", "err", err)
 		os.Exit(1)
 	}
-	srv, err := web.New(logger, skills)
+	store := profile.NewStore(getenv("DATA_FILE", filepath.Join("data", "profile.json")))
+	srv, err := web.New(logger, skills, store)
 	if err != nil {
 		logger.Error("setup failed", "err", err)
 		os.Exit(1)

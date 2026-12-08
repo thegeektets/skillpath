@@ -12,7 +12,6 @@
       --card: #fffdf8;
       --line: #ddd4c4;
       --green: #0f6e56;
-      --green-soft: #e5f3ee;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,6 +32,7 @@
     }
     h1 { font-size: 34px; line-height: 1.15; margin: 8px 0; }
     h2 { font-size: 20px; margin: 0 0 8px; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
     p { margin: 0 0 12px; }
     .lede { color: var(--muted); max-width: 62ch; }
     section {
@@ -42,10 +42,10 @@
       padding: 18px 18px 8px;
       margin-bottom: 14px;
     }
-    .pending, .note, .id { color: var(--muted); }
+    .pending, .note, .id, .meta { color: var(--muted); }
     .notice { background: #f8e7c8; border-radius: 8px; padding: 8px 10px; }
     label { display: block; font-size: 14px; margin-bottom: 4px; }
-    select, button {
+    input, select, textarea, button {
       font: inherit;
       color: var(--ink);
       background: white;
@@ -53,10 +53,17 @@
       border-radius: 8px;
       padding: 8px 10px;
     }
+    textarea { width: 100%; min-height: 76px; }
     button { background: var(--green); color: white; border-color: var(--green); cursor: pointer; }
+    button.quiet { background: white; color: var(--ink); }
     form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+    form.stack { display: block; }
+    form.stack label { margin-top: 8px; }
+    .field { min-width: 140px; }
     ul.skills { list-style: none; padding: 0; margin: 0 0 12px; }
     ul.skills li { padding: 8px 0; border-top: 1px solid var(--line); }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .row form { margin: 0; }
     .id { font-family: Consolas, monospace; font-size: 13px; }
     .note { display: block; font-size: 15px; }
   </style>
@@ -68,34 +75,131 @@
     <p class="lede">The skill file is a taxonomy, not a prerequisite graph. A goal names the skills it needs. Parent links only say what you are already partway through.</p>
   </header>
   <main>
+    {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
     <section>
       <h2>1. Skill profile</h2>
-      <p class="pending">Skills, levels, experience, and a goal will be stored here.</p>
-    </section>
-    <section>
-      <h2>2. Gap analysis</h2>
-      {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
-      <form method="get" action="/">
-        <label for="goal">Goal</label>
-        <select id="goal" name="goal">
+      <form class="stack" method="post" action="/profile">
+        <label for="display_name">Display name</label>
+        <input id="display_name" name="display_name" value="{{.Profile.DisplayName}}" required>
+        <label for="experience">Experience</label>
+        <textarea id="experience" name="experience">{{.Profile.Experience}}</textarea>
+        <label for="years_overall">Years building software</label>
+        <input id="years_overall" name="years_overall" inputmode="decimal" value="{{.Profile.YearsValue}}" required>
+        <label for="goal_id">Goal</label>
+        <select id="goal_id" name="goal_id">
           {{range .Goals}}
           <option value="{{.ID}}" {{if .Active}}selected{{end}}>{{.Name}} ({{.Kind}})</option>
           {{end}}
         </select>
-        <button type="submit">Show the gap</button>
+        <p><button type="submit">Save profile</button></p>
       </form>
-      <p>{{.Active.Summary}}</p>
-      <p>No profile is stored yet, so every skill this goal asks for is missing. Parent links are a head start, not a pass. Adding and removing skills is stored with the profile.</p>
-      <p><strong>{{.MissingCount}} missing</strong></p>
+      {{if not .HasProfile}}
+      <form method="post" action="/profile/sample">
+        <button class="quiet" type="submit">Load the demo profile</button>
+      </form>
+      <p class="pending">Nothing is stored yet. The demo profile is fictional: a Python developer aiming at a Go service.</p>
+      {{else}}
+      <p>{{.Profile.DisplayName}} · {{.Profile.YearsLabel}} overall. Goal: {{.Profile.GoalName}}.</p>
+      <p>{{.Profile.Experience}}</p>
+      <ul class="skills">
+        {{range .Profile.Skills}}
+        <li>
+          <div class="row">
+            <div>
+              <strong>{{.Name}}</strong> <span class="id">#{{.ID}}</span>
+              <span class="note">{{.Level}}, {{.Years}}. {{if .OnGoal}}Required by this goal.{{else}}Not required by this goal.{{end}}</span>
+            </div>
+            <form method="post" action="/skills/remove">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button class="quiet" type="submit">Remove</button>
+            </form>
+          </div>
+        </li>
+        {{else}}
+        <li class="pending">No skills stored yet.</li>
+        {{end}}
+      </ul>
+      <h3>Add a skill you already have</h3>
+      <form method="post" action="/skills/add">
+        <div class="field">
+          <label for="skill_id">Skill</label>
+          <select id="skill_id" name="id">
+            {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="level">Level</label>
+          <select id="level" name="level">
+            {{range .Levels}}<option value="{{.}}">{{.}}</option>{{end}}
+          </select>
+        </div>
+        <div class="field">
+          <label for="years">Years</label>
+          <input id="years" name="years" inputmode="decimal" value="1" required>
+        </div>
+        <button type="submit">Add skill</button>
+      </form>
+      <form method="post" action="/profile/reset">
+        <button class="quiet" type="submit">Delete profile</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>2. Gap analysis</h2>
+      {{if not .HasProfile}}
+      <p class="pending">Save a profile to see the skills this goal still needs. You can add and remove skills after that.</p>
+      {{else}}
+      <p>{{.Profile.GoalSummary}}</p>
+      <p><strong>{{.MissingCount}} missing</strong> · {{len .KnownRequired}} already covered. Removing a skill changes the goal. Removing it from the profile above only changes what you already know.</p>
       <ul class="skills">
         {{range .Missing}}
-        <li>
-          <strong>{{.Name}}</strong> <span class="id">#{{.ID}}</span>
-          <span class="note">{{.Note}}</span>
+        <li data-missing="{{.ID}}">
+          <div class="row">
+            <div>
+              <strong>{{.Name}}</strong> <span class="id">#{{.ID}}</span>
+              <span class="note">{{.Note}}</span>
+            </div>
+            <form method="post" action="/gap/remove">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button class="quiet" type="submit">Remove from goal</button>
+            </form>
+          </div>
         </li>
         {{end}}
       </ul>
+      {{if .KnownRequired}}
+      <h3>Already covered</h3>
+      <ul class="skills">
+        {{range .KnownRequired}}
+        <li data-known="{{.ID}}">
+          <div class="row">
+            <div>
+              <strong>{{.Name}}</strong> <span class="id">#{{.ID}}</span>
+              <span class="note">{{.Note}}</span>
+            </div>
+            <form method="post" action="/gap/remove">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button class="quiet" type="submit">Remove from goal</button>
+            </form>
+          </div>
+        </li>
+        {{end}}
+      </ul>
+      {{end}}
+      <h3>Add a skill to this goal</h3>
+      <form method="post" action="/gap/add">
+        <div class="field">
+          <label for="gap_skill">Skill</label>
+          <select id="gap_skill" name="id">
+            {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+          </select>
+        </div>
+        <button type="submit">Add to goal</button>
+      </form>
+      {{end}}
     </section>
+
     <section>
       <h2>3. Learning path</h2>
       <p class="pending">Steps for the missing skills will show here.</p>
