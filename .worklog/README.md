@@ -90,10 +90,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `c09f161`
 - **Looking back:** Same split. A second model call that drafts a custom goal would be an extension on top of this.
 
+### D7. Read the model key from a gitignored .env
+
+- **When:** day 5
+- **Area:** tooling, agent setup
+- **Context:** The live agent call needs `LLM_API_KEY` during the recording. The key must not be committed. Setting it by hand in every new shell is easy to skip.
+- **Options considered:** environment variables only; read a gitignored `.env` at startup when the variable is not already set.
+- **Choice:** load `.env` from the working directory. Variables already in the environment win. A missing file is ignored.
+- **Why:** `.env.example` is already in the repo and `.env` is gitignored, so the key stays out of history. Trade-off: a small parser instead of a library, so the module stays on the standard library.
+- **Agent's role:** The agent added the loader and a test that an existing variable is not replaced. No key was written into the repo.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same choice. A dotenv library would not be worth a dependency for four variables.
+
 ## Anything else
 
-Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4.
-
-## Anything else
-
-Started the day before the deadline. Earlier days have no commits because the service had not been started.
+Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.

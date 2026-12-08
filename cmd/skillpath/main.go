@@ -10,6 +10,7 @@ import (
 
 	"skillpath/internal/agent"
 	"skillpath/internal/catalog"
+	"skillpath/internal/envfile"
 	"skillpath/internal/graph"
 	"skillpath/internal/profile"
 	"skillpath/internal/web"
@@ -17,6 +18,10 @@ import (
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := envfile.Load(".env"); err != nil {
+		logger.Error("env file", "err", err)
+		os.Exit(1)
+	}
 	skills, err := graph.Load(getenv("SKILLS_FILE", "skills.json"))
 	if err != nil {
 		logger.Error("load skills", "err", err)

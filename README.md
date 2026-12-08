@@ -41,7 +41,18 @@ The live call uses an OpenAI-compatible chat completions endpoint. Put these in 
 | `LLM_MODEL` | `gpt-4o-mini` |
 | `LLM_TIMEOUT` | `12s` |
 
-`.env.example` lists the same names with an empty key. `.env` is gitignored.
+`.env.example` lists the same names with an empty key. Copy it to `.env`, put the key there, and run from this directory. The process loads `.env` at startup and does not override variables that are already set. `.env` is gitignored. Do not commit a real key.
+
+## Recording the demo
+
+About three minutes, in this order:
+
+1. Delete any saved profile, then load the demo profile. Show the skills, levels, years, experience, and the Go service goal.
+2. In the gap, point at PostgreSQL. SQL is already known, and the step is still required. Remove one skill from the goal, or add one.
+3. Show the learning path. API comes before REST API because it is the parent.
+4. Mark API done. The page names the next step. Remove Docker and show the notice: Docker left, and API stays done.
+5. Ask the agent to challenge the order, then use its order so the path actually moves.
+6. Click **Show what a failed call looks like**. The reason stays on the page and the path returns to the taxonomy order.
 
 The client retries once. These all render a reason on the page and put the path back on the taxonomy order:
 
