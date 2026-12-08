@@ -162,6 +162,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `08082fa`
 - **Looking back:** Same call. A second provider behind the same interface would be an extension.
 
+### D13. Start with an empty form
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** Opening the page showed the last saved demo profile, so every field and section was already filled.
+- **Options considered:** keep loading that profile; start from the demo automatically; start empty and let the demo be a button.
+- **Choice:** no stored profile means empty inputs with placeholders, and no goal selected. The demo profile is still a button. A saved profile still fills the form.
+- **Why:** The recording starts from a blank page, then loads the demo on purpose. Trade-off: the first screen does not show a gap until someone saves or loads the demo.
+- **Agent's role:** The agent cleared the local profile and added the placeholders. The empty page was checked in the browser.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same start. Remembering the last profile is still right after the first save.
+
 ## Anything else
 
 Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.

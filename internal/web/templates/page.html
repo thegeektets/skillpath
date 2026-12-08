@@ -174,6 +174,7 @@
       padding: 10px 12px;
     }
     textarea { min-height: 88px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #9aa8ad; }
     input:focus, select:focus, textarea:focus {
       outline: 2px solid rgba(25, 52, 60, 0.18);
       border-color: var(--slate);
@@ -315,17 +316,18 @@
         <div class="grid">
           <div>
             <label for="display_name">Display name</label>
-            <input id="display_name" name="display_name" value="{{.Profile.DisplayName}}" required>
+            <input id="display_name" name="display_name" value="{{.Profile.DisplayName}}" placeholder="Your name" required>
           </div>
           <div>
             <label for="years_overall">Years building software</label>
-            <input id="years_overall" name="years_overall" inputmode="decimal" value="{{.Profile.YearsValue}}" required>
+            <input id="years_overall" name="years_overall" inputmode="decimal" value="{{.Profile.YearsValue}}" placeholder="e.g. 4" required>
           </div>
         </div>
         <label for="experience">Experience</label>
-        <textarea id="experience" name="experience">{{.Profile.Experience}}</textarea>
+        <textarea id="experience" name="experience" placeholder="What you build today, and what you want to learn.">{{.Profile.Experience}}</textarea>
         <label for="goal_id">Goal</label>
-        <select id="goal_id" name="goal_id">
+        <select id="goal_id" name="goal_id" required>
+          {{if not .HasProfile}}<option value="" selected>Choose a goal</option>{{end}}
           {{range .Goals}}
           <option value="{{.ID}}" {{if .Active}}selected{{end}}>{{.Name}} ({{.Kind}})</option>
           {{end}}
@@ -381,7 +383,7 @@
         </div>
         <div class="field">
           <label for="years">Years</label>
-          <input id="years" name="years" inputmode="decimal" value="1" required>
+          <input id="years" name="years" inputmode="decimal" placeholder="1" required>
         </div>
         <button type="submit">Add skill</button>
       </form>

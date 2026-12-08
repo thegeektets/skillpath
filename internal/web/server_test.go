@@ -32,6 +32,12 @@ func TestEmptyHomeAsksForAProfile(t *testing.T) {
 	if strings.Contains(body, `data-missing=`) {
 		t.Fatal("gap should wait for a profile")
 	}
+	if !strings.Contains(body, `placeholder="Your name"`) || !strings.Contains(body, "Choose a goal") {
+		t.Fatal("empty form should show placeholders")
+	}
+	if strings.Contains(body, `value="Demo"`) || strings.Contains(body, `selected>Go service`) {
+		t.Fatal("startup should not fill the form")
+	}
 }
 
 func TestSectionsOpenOneAtATime(t *testing.T) {

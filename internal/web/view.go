@@ -114,9 +114,6 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 		})
 	}
 	if !ok {
-		if len(data.Goals) > 0 {
-			data.Goals[0].Active = true
-		}
 		return data, nil
 	}
 
