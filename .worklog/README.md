@@ -159,7 +159,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** `POST /v1/messages` with `x-api-key` and `anthropic-version: 2026-10-21`. Default base `https://api.anthropic.com`, default model `claude-haiku-5-5`. The same timeout, one retry, and visible fallback stay.
 - **Why:** The key and the request have to match, and a short path does not need a larger model. Trade-off: an OpenAI-compatible proxy no longer works without changing the base URL and the client.
 - **Agent's role:** The agent changed the request and the tests, then made one live call. The key stays in gitignored `.env`.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `08082fa`
 - **Looking back:** Same call. A second provider behind the same interface would be an extension.
 
 ## Anything else
