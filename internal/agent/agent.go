@@ -56,7 +56,7 @@ type Challenger interface {
 	Challenge(ctx context.Context, in Input) Result
 }
 
-// Client talks to an OpenAI-compatible chat completions endpoint.
+// Client talks to the Anthropic Messages API.
 type Client struct {
 	BaseURL  string
 	APIKey   string
@@ -65,6 +65,8 @@ type Client struct {
 	Attempts int
 	HTTP     *http.Client
 }
+
+const anthropicVersion = "2026-10-21"
 
 // FromEnv reads LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, and LLM_TIMEOUT.
 // The key is never written to disk by this package.
@@ -77,11 +79,11 @@ func FromEnv() *Client {
 	}
 	model := os.Getenv("LLM_MODEL")
 	if model == "" {
-		model = "gpt-4o-mini"
+		model = "claude-haiku-5-5"
 	}
 	base := os.Getenv("LLM_BASE_URL")
 	if base == "" {
-		base = "https://api.openai.com/v1"
+		base = "https://api.anthropic.com"
 	}
 	return &Client{
 		BaseURL:  base,
@@ -133,24 +135,25 @@ func (c *Client) once(ctx context.Context, in Input) (Result, bool) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout())
 	defer cancel()
 
-	body, err := json.Marshal(chatRequest{
-		Model:       c.Model,
-		Temperature: 0.4,
-		Messages: []chatMessage{
-			{Role: "system", Content: systemPrompt},
+	body, err := json.Marshal(messageRequest{
+		Model:     c.Model,
+		MaxTokens: 800,
+		System:    systemPrompt,
+		Messages: []message{
 			{Role: "user", Content: userPrompt(in)},
 		},
 	})
 	if err != nil {
 		return Result{Fallback: true, Reason: "Could not build the LLM request. Showing the taxonomy order."}, false
 	}
-	endpoint := strings.TrimRight(c.BaseURL, "/") + "/chat/completions"
+	endpoint := strings.TrimRight(c.BaseURL, "/") + "/v1/messages"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return Result{Fallback: true, Reason: "Could not build the LLM request. Showing the taxonomy order."}, false
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	req.Header.Set("x-api-key", c.APIKey)
+	req.Header.Set("anthropic-version", anthropicVersion)
 
 	httpClient := c.HTTP
 	if httpClient == nil {
@@ -172,7 +175,7 @@ func (c *Client) once(ctx context.Context, in Input) (Result, bool) {
 	case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
 		return Result{Fallback: true, Reason: fmt.Sprintf("The LLM returned HTTP %d. Showing the taxonomy order.", resp.StatusCode)}, true
 	case resp.StatusCode != http.StatusOK:
-		return Result{Fallback: true, Reason: fmt.Sprintf("The LLM returned HTTP %d. Showing the taxonomy order.", resp.StatusCode)}, false
+		return Result{Fallback: true, Reason: httpFailure(resp.StatusCode, payload, c.APIKey)}, false
 	case readErr != nil:
 		return Result{Fallback: true, Reason: "The LLM response could not be read. Showing the taxonomy order."}, true
 	}
@@ -190,6 +193,31 @@ func (c *Client) once(ctx context.Context, in Input) (Result, bool) {
 		}
 	}
 	return Result{Stance: stance, Argument: strings.TrimSpace(reply.Argument), Order: reply.Order}, false
+}
+
+func httpFailure(status int, payload []byte, apiKey string) string {
+	reason := fmt.Sprintf("The LLM returned HTTP %d. Showing the taxonomy order.", status)
+	detail := anthropicError(payload)
+	if detail == "" || (apiKey != "" && strings.Contains(detail, apiKey)) {
+		return reason
+	}
+	return fmt.Sprintf("The LLM returned HTTP %d: %s Showing the taxonomy order.", status, detail)
+}
+
+func anthropicError(payload []byte) string {
+	var envelope struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return ""
+	}
+	message := strings.TrimSpace(envelope.Error.Message)
+	if len(message) > 180 {
+		message = message[:180]
+	}
+	return message
 }
 
 func (c *Client) attempts() int {
@@ -287,23 +315,23 @@ func clip(value string, limit int) string {
 	return value[:limit]
 }
 
-type chatRequest struct {
-	Model       string        `json:"model"`
-	Temperature float64       `json:"temperature"`
-	Messages    []chatMessage `json:"messages"`
+type messageRequest struct {
+	Model     string    `json:"model"`
+	MaxTokens int       `json:"max_tokens"`
+	System    string    `json:"system"`
+	Messages  []message `json:"messages"`
 }
 
-type chatMessage struct {
+type message struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 }
 
-type chatResponse struct {
-	Choices []struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-	} `json:"choices"`
+type messageResponse struct {
+	Content []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	} `json:"content"`
 }
 
 type modelReply struct {
@@ -313,15 +341,21 @@ type modelReply struct {
 }
 
 func parseReply(body []byte) (modelReply, error) {
-	var envelope chatResponse
+	var envelope messageResponse
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return modelReply{}, err
 	}
-	if len(envelope.Choices) == 0 {
-		return modelReply{}, errors.New("no choices")
+	var text strings.Builder
+	for _, block := range envelope.Content {
+		if block.Type == "text" {
+			text.WriteString(block.Text)
+		}
+	}
+	if text.Len() == 0 {
+		return modelReply{}, errors.New("no text")
 	}
 	var reply modelReply
-	if err := json.Unmarshal([]byte(extractJSON(envelope.Choices[0].Message.Content)), &reply); err != nil {
+	if err := json.Unmarshal([]byte(extractJSON(text.String())), &reply); err != nil {
 		return modelReply{}, err
 	}
 	return reply, nil

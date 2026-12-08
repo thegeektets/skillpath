@@ -34,13 +34,13 @@ go test ./...
 
 ## When the LLM call fails
 
-The live call uses an OpenAI-compatible chat completions endpoint. Put these in the environment. Do not commit them.
+The live call uses the Anthropic Messages API. Put these in the environment. Do not commit them.
 
 | Variable | Default |
 |---|---|
 | `LLM_API_KEY` | empty |
-| `LLM_BASE_URL` | `https://api.openai.com/v1` |
-| `LLM_MODEL` | `gpt-4o-mini` |
+| `LLM_BASE_URL` | `https://api.anthropic.com` |
+| `LLM_MODEL` | `claude-haiku-5-5` |
 | `LLM_TIMEOUT` | `12s` |
 
 `.env.example` lists the same names with an empty key. Copy it to `.env`, put the key there, and run from this directory. The process loads `.env` at startup and does not override variables that are already set. `.env` is gitignored. Do not commit a real key.

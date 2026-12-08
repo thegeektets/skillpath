@@ -11,7 +11,7 @@ No names, emails, or account ids in this file.
 | Stack you built in | Go (standard library) |
 | Interface (API, CLI, UI, other) | Server-rendered UI on `net/http` |
 | Coding agent(s) and model(s) | Cursor, Grok 4.7 |
-| LLM used in the agent feature | OpenAI-compatible chat completions. Model from `LLM_MODEL`, default `gpt-4o-mini`. The key stays in the environment. |
+| LLM used in the agent feature | Anthropic Messages API. Model from `LLM_MODEL`, default `claude-haiku-5-5`. The key stays in the environment. |
 | Extensions built, if any | None |
 
 Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
@@ -149,6 +149,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Agent's role:** The agent removed the turquoise fills and checked the profile and progress pages.
 - **Commits:** `e3b79eb`
 - **Looking back:** Same restraint. A single accent on the next-step label would be enough if the page ever feels too flat.
+
+### D12. Call Anthropic for the reorder
+
+- **When:** day 5
+- **Area:** agent setup
+- **Context:** The agent called an OpenAI-compatible chat endpoint. The key on hand is an Anthropic key, and Haiku 5.5 is the small model for a short reorder.
+- **Options considered:** keep the OpenAI request shape; send the Anthropic key to that endpoint; call the Messages API directly.
+- **Choice:** `POST /v1/messages` with `x-api-key` and `anthropic-version: 2026-10-21`. Default base `https://api.anthropic.com`, default model `claude-haiku-5-5`. The same timeout, one retry, and visible fallback stay.
+- **Why:** The key and the request have to match, and a short path does not need a larger model. Trade-off: an OpenAI-compatible proxy no longer works without changing the base URL and the client.
+- **Agent's role:** The agent changed the request and the tests, then made one live call. The key stays in gitignored `.env`.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same call. A second provider behind the same interface would be an extension.
 
 ## Anything else
 

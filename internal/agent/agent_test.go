@@ -50,8 +50,8 @@ func TestRejectedKeyDoesNotRetry(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
-			t.Fatal("missing bearer token")
+		if r.Header.Get("x-api-key") == "" || r.URL.Path != "/v1/messages" || r.Header.Get("anthropic-version") == "" {
+			t.Fatal("missing anthropic request headers")
 		}
 		http.Error(w, "no", http.StatusUnauthorized)
 	}))
@@ -63,6 +63,21 @@ func TestRejectedKeyDoesNotRetry(t *testing.T) {
 	}
 	if strings.Contains(result.Reason, "secret-key-value") {
 		t.Fatal(result.Reason)
+	}
+}
+
+func TestClientErrorShowsTheProviderReason(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"message":"Your credit balance is too low."}}`))
+	}))
+	defer server.Close()
+	client := &Client{BaseURL: server.URL, APIKey: "secret-key-value", Model: "test", Attempts: 2, HTTP: server.Client()}
+	result := client.Challenge(context.Background(), twoSkills())
+	if calls != 1 || !result.Fallback || !strings.Contains(result.Reason, "credit balance") || strings.Contains(result.Reason, "secret-key-value") {
+		t.Fatalf("calls %d %+v", calls, result)
 	}
 }
 
@@ -110,13 +125,10 @@ func replyServer(t *testing.T, reply modelReply) *httptest.Server {
 		if err != nil {
 			t.Error(err)
 		}
-		envelope := chatResponse{Choices: []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-		}{{Message: struct {
-			Content string `json:"content"`
-		}{Content: string(raw)}}}}
+		envelope := messageResponse{Content: []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		}{{Type: "text", Text: string(raw)}}}
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(envelope); err != nil {
 			t.Error(err)
