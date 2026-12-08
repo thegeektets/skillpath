@@ -14,9 +14,11 @@ Install Go 1.22 or newer. From this directory:
 go run ./cmd/skillpath
 ```
 
-Open http://localhost:8080
+Open http://localhost:8080. The first page is the skill profile.
 
-The process reads `skills.json` from the working directory. The profile is stored in `data/profile.json`, which is gitignored.
+The process reads `skills.json` from the working directory. The profile is stored in `data/profile.json`, which is gitignored. Override the listen address with `ADDR` (default `:8080`).
+
+The five sections are separate pages, in this order: Profile, Gap, Path, Progress, Agent. The tab bar jumps to any page. Next and Back move one step. Saving a form brings you back to the page you submitted.
 
 ```
 go test ./...
@@ -47,12 +49,12 @@ The live call uses an OpenAI-compatible chat completions endpoint. Put these in 
 
 About three minutes, in this order:
 
-1. Delete any saved profile, then load the demo profile. Show the skills, levels, years, experience, and the Go service goal.
-2. In the gap, point at PostgreSQL. SQL is already known, and the step is still required. Remove one skill from the goal, or add one.
-3. Show the learning path. API comes before REST API because it is the parent.
-4. Mark API done. The page names the next step. Remove Docker and show the notice: Docker left, and API stays done.
-5. Ask the agent to challenge the order, then use its order so the path actually moves.
-6. Click **Show what a failed call looks like**. The reason stays on the page and the path returns to the taxonomy order.
+1. On Profile, delete any saved profile, then load the demo profile. Show the skills, levels, years, experience, and the Go service goal. Use Next to open Gap.
+2. On Gap, point at PostgreSQL. SQL is already known, and the step is still required. Remove one skill from the goal, or add one. Use Next to open Path.
+3. On Path, API comes before REST API because it is the parent. Use Next to open Progress.
+4. On Progress, mark API done. The page names the next step. Go back to Gap, remove Docker, return to Progress, and show the notice: Docker left, and API stays done. Use Next to open Agent.
+5. On Agent, ask the agent to challenge the order, then use its order. Path shows the new order.
+6. On Agent, click **Show what a failed call looks like**. The reason stays on the page and the path returns to the taxonomy order.
 
 The client retries once. These all render a reason on the page and put the path back on the taxonomy order:
 
