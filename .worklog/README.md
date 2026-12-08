@@ -135,7 +135,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** the same template. Plus Jakarta Sans, turquoise buttons with 8px corners, an aqua tab for the open section, and a white bar. The five pages stay in the same order.
 - **Why:** The recording should look like the rest of the work. A library would add a dependency, which D1 ruled out. Trade-off: the typeface is requested from the network, and Segoe UI is the fallback.
 - **Agent's role:** The agent compared the other stylesheets and restyled this page, then checked the profile and progress pages in the browser.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `fcfd3a9`
 - **Looking back:** Same palette. A shared stylesheet would only matter if this service grew a second page.
 
 ## Anything else
