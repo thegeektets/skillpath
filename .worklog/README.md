@@ -111,7 +111,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** custom CSS in that template. Numbered sections, cards for skills and steps, a dark next-step panel, and a banner when the model call fails.
 - **Why:** A framework would add a dependency, which D1 already ruled out. Trade-off: the page is one column, which is enough for the recording.
 - **Agent's role:** The agent restyled the template and checked the loaded profile, gap, path, progress, and failure banner in the browser. Forms, headings, and the hooks the tests look for stayed the same.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `5ac8ee2`
 - **Looking back:** Same choice. A second column on a wide screen would be polish, not a different decision.
 
 ## Anything else
