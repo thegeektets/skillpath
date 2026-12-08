@@ -7,12 +7,23 @@ import (
 	"os"
 	"time"
 
+	"skillpath/internal/catalog"
+	"skillpath/internal/graph"
 	"skillpath/internal/web"
 )
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	srv, err := web.New(logger)
+	skills, err := graph.Load(getenv("SKILLS_FILE", "skills.json"))
+	if err != nil {
+		logger.Error("load skills", "err", err)
+		os.Exit(1)
+	}
+	if err := catalog.Validate(skills); err != nil {
+		logger.Error("goal catalog", "err", err)
+		os.Exit(1)
+	}
+	srv, err := web.New(logger, skills)
 	if err != nil {
 		logger.Error("setup failed", "err", err)
 		os.Exit(1)

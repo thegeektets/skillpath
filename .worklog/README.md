@@ -27,8 +27,20 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** one binary, standard library only, server-rendered pages.
 - **Why:** A page is readable in a short recording. The standard library is the usual Go style for a service this size, and it avoids pretending framework habits are ours. Trade-off: no client-side app and no asset build.
 - **Agent's role:** The agent was told to scaffold this module, keep the dependency list empty, and use pages rather than a JSON-only API.
-- **Commits:** recorded in the following decision entry once the hash exists
+- **Commits:** `27ee5d7`
 - **Looking back:** Same choice with more time. A JSON API beside the pages would still be standard library.
+
+### D2. Hand-written goals, parent links as a head start
+
+- **When:** day 5
+- **Area:** data
+- **Context:** `skills.json` is a flat taxonomy of 100 skills. `parent_id` says where a skill sits (TypeScript under JavaScript, PostgreSQL under SQL). It has no prerequisite edges, so the service has to decide what a goal requires.
+- **Options considered:** ask an LLM to propose required skill ids and drop any id that is not in the tree; write the goal-to-skill map by hand and use parent links only as a head start.
+- **Choice:** a hand-written catalog of roles, projects, and stacks. Knowing a parent shortens the child step. It does not remove the child from the gap.
+- **Why:** The gap has to stay up when the LLM call fails, and the ids are easy to test against the file. Trade-off: a goal that is not in the catalog cannot be invented yet. People can still add and remove skills once a profile exists. Letting the model invent the gap would make the failure path the whole feature.
+- **Agent's role:** The agent was told the file is a tree, not a graph of requirements, and was corrected away from treating `parent_id` as "requires".
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same split. An LLM goal parser would be an extension on top of this catalog, not a replacement.
 
 ## Anything else
 

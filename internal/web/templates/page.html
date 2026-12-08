@@ -42,7 +42,23 @@
       padding: 18px 18px 8px;
       margin-bottom: 14px;
     }
-    .pending { color: var(--muted); }
+    .pending, .note, .id { color: var(--muted); }
+    .notice { background: #f8e7c8; border-radius: 8px; padding: 8px 10px; }
+    label { display: block; font-size: 14px; margin-bottom: 4px; }
+    select, button {
+      font: inherit;
+      color: var(--ink);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button { background: var(--green); color: white; border-color: var(--green); cursor: pointer; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+    ul.skills { list-style: none; padding: 0; margin: 0 0 12px; }
+    ul.skills li { padding: 8px 0; border-top: 1px solid var(--line); }
+    .id { font-family: Consolas, monospace; font-size: 13px; }
+    .note { display: block; font-size: 15px; }
   </style>
 </head>
 <body>
@@ -58,7 +74,27 @@
     </section>
     <section>
       <h2>2. Gap analysis</h2>
-      <p class="pending">Missing skills for the goal will be listed here. You will be able to add and remove skills.</p>
+      {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+      <form method="get" action="/">
+        <label for="goal">Goal</label>
+        <select id="goal" name="goal">
+          {{range .Goals}}
+          <option value="{{.ID}}" {{if .Active}}selected{{end}}>{{.Name}} ({{.Kind}})</option>
+          {{end}}
+        </select>
+        <button type="submit">Show the gap</button>
+      </form>
+      <p>{{.Active.Summary}}</p>
+      <p>No profile is stored yet, so every skill this goal asks for is missing. Parent links are a head start, not a pass. Adding and removing skills is stored with the profile.</p>
+      <p><strong>{{.MissingCount}} missing</strong></p>
+      <ul class="skills">
+        {{range .Missing}}
+        <li>
+          <strong>{{.Name}}</strong> <span class="id">#{{.ID}}</span>
+          <span class="note">{{.Note}}</span>
+        </li>
+        {{end}}
+      </ul>
     </section>
     <section>
       <h2>3. Learning path</h2>

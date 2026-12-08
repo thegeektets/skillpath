@@ -20,4 +20,4 @@ The process reads `skills.json` from the working directory. Run it from the repo
 
 ## What works so far
 
-The server starts and serves the page shell. Profile storage, gap analysis, the learning path, progress, and the agent feature are not in this revision yet. See `.worklog/README.md` for the decisions so far.
+Pick a goal on the home page. The gap lists the skills that goal needs, using `skills.json` as a taxonomy. Knowing a parent skill is a head start, not a reason to hide the child. The profile, adding and removing skills, the ordered path, progress, and the agent are not stored yet. See `.worklog/README.md`.
