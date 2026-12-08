@@ -126,6 +126,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `4198ff2`
 - **Looking back:** Same split. Two sections side by side would need a wider layout than the recording uses.
 
+### D10. Use the same teal and turquoise as the other screens
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** The first restyle was warm paper and a serif. The other interfaces use deep teal type, turquoise for the action, aqua for the selected state, and a sans-serif.
+- **Options considered:** keep the paper layout; pull in a component library; retint this template to that palette and those shapes.
+- **Choice:** the same template. Plus Jakarta Sans, turquoise buttons with 8px corners, an aqua tab for the open section, and a white bar. The five pages stay in the same order.
+- **Why:** The recording should look like the rest of the work. A library would add a dependency, which D1 ruled out. Trade-off: the typeface is requested from the network, and Segoe UI is the fallback.
+- **Agent's role:** The agent compared the other stylesheets and restyled this page, then checked the profile and progress pages in the browser.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same palette. A shared stylesheet would only matter if this service grew a second page.
+
 ## Anything else
 
 Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.
