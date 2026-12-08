@@ -14,9 +14,6 @@
       --paper: #f4f8f7;
       --card: #ffffff;
       --line: rgba(25, 52, 60, 0.12);
-      --turquoise: #00e2bd;
-      --turquoise-deep: #00c4a3;
-      --aqua: #d9efec;
       --slate: #315a65;
       --black: #0a1214;
       --amber: #f8f1e4;
@@ -27,14 +24,11 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background:
-        radial-gradient(1000px 480px at 0% -10%, rgba(0, 226, 189, 0.12), transparent 55%),
-        radial-gradient(900px 420px at 100% 0%, rgba(49, 90, 101, 0.1), transparent 50%),
-        linear-gradient(180deg, var(--paper) 0%, #ffffff 45%, var(--aqua) 100%);
+      background: #f6f7f7;
       color: var(--ink);
       font: 16px/1.5 "Plus Jakarta Sans", "Segoe UI", sans-serif;
     }
-    ::selection { background: rgba(0, 226, 189, 0.35); color: var(--ink); }
+    ::selection { background: rgba(25, 52, 60, 0.14); color: var(--ink); }
     .top {
       position: sticky;
       top: 0;
@@ -57,7 +51,7 @@
       font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--turquoise-deep);
+      color: var(--muted);
     }
     .wrap { padding-top: 28px; padding-bottom: 48px; }
     h1 {
@@ -105,8 +99,9 @@
       letter-spacing: 0.08em;
     }
     .tabs a.on {
-      background: var(--aqua);
+      background: #fff;
       color: var(--ink);
+      border-color: var(--line);
     }
     section.panel { display: none; }
     body[data-page="profile"] #profile,
@@ -133,18 +128,18 @@
     .pager a { text-decoration: none; font-weight: 600; }
     .pager .back { color: var(--muted); padding: 10px 4px; }
     .pager .forward {
-      background: var(--turquoise);
-      color: var(--black);
+      background: var(--ink);
+      color: #fff;
       border-radius: 8px;
       padding: 10px 16px;
       text-align: right;
     }
-    .pager .forward:hover { background: #2aebc8; }
+    .pager .forward:hover { background: var(--slate); }
     .pager .forward span {
       display: block;
       font-weight: 500;
       font-size: 12px;
-      color: var(--ink);
+      color: rgba(255, 255, 255, 0.72);
     }
     .section-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
     .num {
@@ -154,8 +149,9 @@
       border-radius: 999px;
       display: grid;
       place-items: center;
-      background: var(--turquoise);
-      color: var(--black);
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
       font-size: 12px;
       font-weight: 700;
     }
@@ -179,28 +175,28 @@
     }
     textarea { min-height: 88px; resize: vertical; }
     input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(0, 226, 189, 0.45);
-      border-color: var(--turquoise);
+      outline: 2px solid rgba(25, 52, 60, 0.18);
+      border-color: var(--slate);
     }
     button {
       font: inherit;
       font-weight: 600;
-      color: var(--black);
-      background: var(--turquoise);
-      border: 1px solid var(--turquoise);
+      color: #fff;
+      background: var(--ink);
+      border: 1px solid var(--ink);
       border-radius: 8px;
       padding: 9px 16px;
       cursor: pointer;
       white-space: nowrap;
     }
-    button:hover { background: #2aebc8; }
+    button:hover { background: var(--slate); }
     button:active { transform: translateY(1px); }
     button.quiet {
       background: transparent;
       color: var(--ink);
       border-color: var(--line);
     }
-    button.quiet:hover { background: var(--aqua); }
+    button.quiet:hover { background: rgba(25, 52, 60, 0.05); }
     button.danger { color: var(--rose-ink); border-color: #e7c4bf; }
     button.danger:hover { background: var(--rose); }
     form { margin: 0 0 14px; }
@@ -231,11 +227,11 @@
       font-size: 12px;
       font-weight: 600;
     }
-    .badge { background: var(--aqua); color: var(--ink); }
+    .badge { background: rgba(25, 52, 60, 0.08); color: var(--ink); }
     .pill { background: rgba(25, 52, 60, 0.06); color: var(--slate); }
     .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .stat {
-      background: var(--aqua);
+      background: rgba(25, 52, 60, 0.06);
       color: var(--ink);
       border-radius: 8px;
       padding: 8px 12px;
@@ -255,7 +251,7 @@
       font-family: Consolas, monospace;
       font-size: 12px;
     }
-    .done .pos { background: var(--turquoise); color: var(--black); border-color: var(--turquoise); }
+    .done .pos { background: var(--ink); color: #fff; border-color: var(--ink); }
     .next {
       display: flex;
       justify-content: space-between;
@@ -267,10 +263,10 @@
       padding: 16px 18px;
       margin-bottom: 14px;
     }
-    .next span { display: block; color: var(--turquoise); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    .next span { display: block; color: rgba(255, 255, 255, 0.62); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
     .next strong { font-size: 28px; font-weight: 600; }
     .quote {
-      border-left: 3px solid var(--turquoise);
+      border-left: 3px solid var(--line);
       padding: 4px 0 4px 12px;
       margin-bottom: 12px;
     }

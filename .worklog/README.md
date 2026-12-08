@@ -138,6 +138,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `fcfd3a9`
 - **Looking back:** Same palette. A shared stylesheet would only matter if this service grew a second page.
 
+### D11. Keep the page quiet
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** The teal and turquoise restyle put the accent on the buttons, the section numbers, the open tab, the badges, and the page wash. The screen read as one bright green.
+- **Options considered:** leave the accent on every control; keep turquoise for the primary action only; drop the accent fill and use the ink for actions.
+- **Choice:** ink for buttons, the next control, and a finished step. The page background is a flat neutral. Amber stays on a path change. Rose stays on a failed model call.
+- **Why:** The sections should be readable in a recording without the accent competing with the text. Trade-off: a primary button no longer pops the way a bright accent does.
+- **Agent's role:** The agent removed the turquoise fills and checked the profile and progress pages.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same restraint. A single accent on the next-step label would be enough if the page ever feels too flat.
+
 ## Anything else
 
 Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.
