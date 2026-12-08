@@ -102,6 +102,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `4647339`
 - **Looking back:** Same choice. A dotenv library would not be worth a dependency for four variables.
 
+### D8. Restyle the page in the existing template
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** The first page was a stack of plain forms. The recording is what gets judged, so the five sections need to read as separate parts of one page.
+- **Options considered:** a CSS framework; leave the browser's default form look; write the layout in the template that is already embedded.
+- **Choice:** custom CSS in that template. Numbered sections, cards for skills and steps, a dark next-step panel, and a banner when the model call fails.
+- **Why:** A framework would add a dependency, which D1 already ruled out. Trade-off: the page is one column, which is enough for the recording.
+- **Agent's role:** The agent restyled the template and checked the loaded profile, gap, path, progress, and failure banner in the browser. Forms, headings, and the hooks the tests look for stayed the same.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same choice. A second column on a wide screen would be polish, not a different decision.
+
 ## Anything else
 
 Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.
