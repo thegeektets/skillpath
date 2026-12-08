@@ -61,6 +61,19 @@ func TestRemoveAndAddGoalSkills(t *testing.T) {
 	}
 }
 
+func TestLearningPathPutsAPIBeforeREST(t *testing.T) {
+	srv := discardServer(t)
+	body := postThenGet(t, srv, "/profile/sample", nil)
+	api := strings.Index(body, `data-step="221"`)
+	rest := strings.Index(body, `data-step="377"`)
+	if api < 0 || rest < api {
+		t.Fatalf("api at %d, REST API at %d", api, rest)
+	}
+	if !strings.Contains(body, "After API, its parent in the skill tree.") {
+		t.Fatal("path did not explain the parent link")
+	}
+}
+
 func TestRejectsABlankProfile(t *testing.T) {
 	srv := discardServer(t)
 	body := postThenGet(t, srv, "/profile", url.Values{

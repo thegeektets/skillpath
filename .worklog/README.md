@@ -51,8 +51,20 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** `data/profile.json`, written atomically, and gitignored.
 - **Why:** There is nothing to install, and the file holds no secrets. One learner is enough for a local demo. Trade-off: it is not a multi-user service.
 - **Agent's role:** The agent wrote the store and the forms. The sample profile is fictional: a Python developer aiming at a Go service. No client data.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `e4f3ae5`
 - **Looking back:** Same choice at this deadline. Named accounts would be an extension.
+
+### D4. Order steps from the taxonomy
+
+- **When:** day 5
+- **Area:** data
+- **Context:** Gap analysis is a set. The learning path has to be a sequence, and the file still has no prerequisite edges.
+- **Options considered:** keep the catalog's list order; sort by name only; put a parent before its child when both are missing, and use the name as the tie-break.
+- **Choice:** parent before child, then name.
+- **Why:** The sequence uses the tree without inventing requirements. A parent that is not in the gap does not block the child. Trade-off: the name tie-break is arbitrary, which is the thing the agent feature can argue with.
+- **Agent's role:** The agent wrote the ordering and a test where Express.js follows Node.js and JavaScript. The page renders that order directly.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same rule. A hand-tuned order per goal would drift away from the tree.
 
 ## Anything else
 

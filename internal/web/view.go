@@ -7,6 +7,8 @@ import (
 
 	"skillpath/internal/catalog"
 	"skillpath/internal/gap"
+	"skillpath/internal/graph"
+	"skillpath/internal/path"
 	"skillpath/internal/profile"
 )
 
@@ -19,7 +21,16 @@ type pageData struct {
 	Missing       []itemView
 	KnownRequired []itemView
 	MissingCount  int
+	Steps         []stepView
 	Levels        []string
+}
+
+type stepView struct {
+	Position int
+	ID       int
+	Name     string
+	Because  string
+	Note     string
 }
 
 type profileView struct {
@@ -124,10 +135,44 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 	data.Missing = itemViews(report.Missing)
 	data.KnownRequired = itemViews(report.Known)
 	data.MissingCount = len(report.Missing)
+	steps, err := learningSteps(s.graph, report.Missing)
+	if err != nil {
+		return pageData{}, err
+	}
+	data.Steps = steps
 	for i := range data.Goals {
 		data.Goals[i].Active = data.Goals[i].ID == goal.ID
 	}
 	return data, nil
+}
+
+func learningSteps(g *graph.Graph, missing []gap.Item) ([]stepView, error) {
+	ids := make([]int, len(missing))
+	notes := make(map[int]string, len(missing))
+	for i, item := range missing {
+		ids[i] = item.ID
+		notes[item.ID] = note(item)
+	}
+	order, err := path.Order(g, ids)
+	if err != nil {
+		return nil, err
+	}
+	inPath := make(map[int]bool, len(order))
+	for _, id := range order {
+		inPath[id] = true
+	}
+	steps := make([]stepView, 0, len(order))
+	for i, id := range order {
+		skill, _ := g.Get(id)
+		steps = append(steps, stepView{
+			Position: i + 1,
+			ID:       id,
+			Name:     skill.Name,
+			Because:  path.Because(g, id, inPath),
+			Note:     notes[id],
+		})
+	}
+	return steps, nil
 }
 
 func itemViews(items []gap.Item) []itemView {

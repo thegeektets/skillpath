@@ -60,8 +60,8 @@
     form.stack { display: block; }
     form.stack label { margin-top: 8px; }
     .field { min-width: 140px; }
-    ul.skills { list-style: none; padding: 0; margin: 0 0 12px; }
-    ul.skills li { padding: 8px 0; border-top: 1px solid var(--line); }
+    ul.skills, ol.skills { list-style: none; padding: 0; margin: 0 0 12px; }
+    ul.skills li, ol.skills li { padding: 8px 0; border-top: 1px solid var(--line); }
     .row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
     .row form { margin: 0; }
     .id { font-family: Consolas, monospace; font-size: 13px; }
@@ -202,7 +202,21 @@
 
     <section>
       <h2>3. Learning path</h2>
-      <p class="pending">Steps for the missing skills will show here.</p>
+      {{if not .HasProfile}}
+      <p class="pending">Save a profile to see the steps.</p>
+      {{else if not .Steps}}
+      <p>Nothing is missing for this goal.</p>
+      {{else}}
+      <p>Parents come before children when both are missing. Otherwise steps are ordered by name. This order does not depend on a model.</p>
+      <ol class="skills">
+        {{range .Steps}}
+        <li data-step="{{.ID}}">
+          <strong>{{.Position}}. {{.Name}}</strong> <span class="id">#{{.ID}}</span>
+          <span class="note">{{.Because}} {{.Note}}</span>
+        </li>
+        {{end}}
+      </ol>
+      {{end}}
     </section>
     <section>
       <h2>4. Progress check</h2>
