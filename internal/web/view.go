@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"skillpath/internal/catalog"
 	"skillpath/internal/gap"
-	"skillpath/internal/graph"
 	"skillpath/internal/path"
 	"skillpath/internal/profile"
 )
@@ -22,6 +22,9 @@ type pageData struct {
 	KnownRequired []itemView
 	MissingCount  int
 	Steps         []stepView
+	Next          *stepView
+	Change        *changeView
+	Finished      bool
 	Levels        []string
 }
 
@@ -31,6 +34,14 @@ type stepView struct {
 	Name     string
 	Because  string
 	Note     string
+	Status   string
+}
+
+type changeView struct {
+	Added    string
+	Removed  string
+	KeptDone string
+	Dropped  string
 }
 
 type profileView struct {
@@ -99,6 +110,12 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 	if !found {
 		goal = catalog.Goals()[0]
 		current.SetGoal(goal.ID)
+	}
+	dirty, err := s.ensurePath(&current)
+	if err != nil {
+		return pageData{}, err
+	}
+	if !found || dirty {
 		if err := s.store.Save(current); err != nil {
 			return pageData{}, err
 		}
@@ -135,44 +152,77 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 	data.Missing = itemViews(report.Missing)
 	data.KnownRequired = itemViews(report.Known)
 	data.MissingCount = len(report.Missing)
-	steps, err := learningSteps(s.graph, report.Missing)
-	if err != nil {
-		return pageData{}, err
+	data.Steps = s.learningSteps(current, report.Missing)
+	for i := range data.Steps {
+		if data.Steps[i].Status == "pending" {
+			step := data.Steps[i]
+			data.Next = &step
+			break
+		}
 	}
-	data.Steps = steps
+	data.Finished = data.Next == nil
+	data.Change = s.changeView(current.LastChange)
 	for i := range data.Goals {
 		data.Goals[i].Active = data.Goals[i].ID == goal.ID
 	}
 	return data, nil
 }
 
-func learningSteps(g *graph.Graph, missing []gap.Item) ([]stepView, error) {
-	ids := make([]int, len(missing))
+func (s *Server) learningSteps(p profile.Profile, missing []gap.Item) []stepView {
 	notes := make(map[int]string, len(missing))
-	for i, item := range missing {
-		ids[i] = item.ID
+	for _, item := range missing {
 		notes[item.ID] = note(item)
 	}
-	order, err := path.Order(g, ids)
-	if err != nil {
-		return nil, err
+	done := map[int]bool{}
+	for _, id := range p.DoneSkillIDs {
+		done[id] = true
 	}
-	inPath := make(map[int]bool, len(order))
-	for _, id := range order {
+	inPath := map[int]bool{}
+	for _, id := range p.PathSkillIDs {
 		inPath[id] = true
 	}
-	steps := make([]stepView, 0, len(order))
-	for i, id := range order {
-		skill, _ := g.Get(id)
+	steps := make([]stepView, 0, len(p.PathSkillIDs))
+	for i, id := range p.PathSkillIDs {
+		skill, _ := s.graph.Get(id)
+		status := "pending"
+		if done[id] {
+			status = "done"
+		}
 		steps = append(steps, stepView{
 			Position: i + 1,
 			ID:       id,
 			Name:     skill.Name,
-			Because:  path.Because(g, id, inPath),
+			Because:  path.Because(s.graph, id, inPath),
 			Note:     notes[id],
+			Status:   status,
 		})
 	}
-	return steps, nil
+	return steps
+}
+
+func (s *Server) changeView(change *profile.PathChange) *changeView {
+	if change == nil {
+		return nil
+	}
+	return &changeView{
+		Added:    s.skillNames(change.Added),
+		Removed:  s.skillNames(change.Removed),
+		KeptDone: s.skillNames(change.KeptDone),
+		Dropped:  s.skillNames(change.DroppedDone),
+	}
+}
+
+func (s *Server) skillNames(ids []int) string {
+	names := make([]string, 0, len(ids))
+	for _, id := range ids {
+		skill, ok := s.graph.Get(id)
+		if !ok {
+			names = append(names, fmt.Sprintf("#%d", id))
+			continue
+		}
+		names = append(names, skill.Name)
+	}
+	return strings.Join(names, ", ")
 }
 
 func itemViews(items []gap.Item) []itemView {

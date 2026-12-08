@@ -24,15 +24,26 @@ type Skill struct {
 	Years float64 `json:"years"`
 }
 
+// PathChange records how the learning path moved while some steps were already done.
+type PathChange struct {
+	Added       []int `json:"added,omitempty"`
+	Removed     []int `json:"removed,omitempty"`
+	KeptDone    []int `json:"kept_done,omitempty"`
+	DroppedDone []int `json:"dropped_done,omitempty"`
+}
+
 // Profile is the saved learner. A missing file means nobody is stored yet.
 type Profile struct {
-	DisplayName     string  `json:"display_name"`
-	Experience      string  `json:"experience"`
-	YearsOverall    float64 `json:"years_overall"`
-	GoalID          string  `json:"goal_id"`
-	ExtraSkillIDs   []int   `json:"extra_skill_ids,omitempty"`
-	RemovedSkillIDs []int   `json:"removed_skill_ids,omitempty"`
-	Skills          []Skill `json:"skills"`
+	DisplayName     string      `json:"display_name"`
+	Experience      string      `json:"experience"`
+	YearsOverall    float64     `json:"years_overall"`
+	GoalID          string      `json:"goal_id"`
+	ExtraSkillIDs   []int       `json:"extra_skill_ids,omitempty"`
+	RemovedSkillIDs []int       `json:"removed_skill_ids,omitempty"`
+	Skills          []Skill     `json:"skills"`
+	DoneSkillIDs    []int       `json:"done_skill_ids,omitempty"`
+	PathSkillIDs    []int       `json:"path_skill_ids,omitempty"`
+	LastChange      *PathChange `json:"last_change,omitempty"`
 }
 
 // ValidLevel reports whether the level is one of the three stored values.

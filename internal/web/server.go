@@ -59,6 +59,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /skills/remove", s.removeSkill)
 	mux.HandleFunc("POST /gap/add", s.addGapSkill)
 	mux.HandleFunc("POST /gap/remove", s.removeGapSkill)
+	mux.HandleFunc("POST /progress/done", s.markDone)
+	mux.HandleFunc("POST /progress/undo", s.undoDone)
 	return mux
 }
 
@@ -109,7 +111,7 @@ func (s *Server) saveProfile(w http.ResponseWriter, r *http.Request) {
 	current.Experience = strings.TrimSpace(r.FormValue("experience"))
 	current.YearsOverall = years
 	current.SetGoal(goal.ID)
-	if err := s.store.Save(current); err != nil {
+	if err := s.saveProfileState(current); err != nil {
 		s.fail(w, "save profile", err)
 		return
 	}
@@ -117,7 +119,7 @@ func (s *Server) saveProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loadSample(w http.ResponseWriter, r *http.Request) {
-	if err := s.store.Save(profile.Sample()); err != nil {
+	if err := s.saveProfileState(profile.Sample()); err != nil {
 		s.fail(w, "save sample", err)
 		return
 	}
@@ -186,6 +188,35 @@ func (s *Server) removeGapSkill(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) markDone(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, err := s.skillID(r)
+		if err != nil {
+			return "", err
+		}
+		if !contains(p.PathSkillIDs, id) {
+			return "", inputError("That step is not on the current path.")
+		}
+		if !contains(p.DoneSkillIDs, id) {
+			p.DoneSkillIDs = append(p.DoneSkillIDs, id)
+		}
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("Marked %s done. Next: %s.", skill.Name, s.nextName(*p)), nil
+	})
+}
+
+func (s *Server) undoDone(w http.ResponseWriter, r *http.Request) {
+	s.edit(w, r, func(p *profile.Profile) (string, error) {
+		id, err := s.skillID(r)
+		if err != nil {
+			return "", err
+		}
+		p.DoneSkillIDs = dropInt(p.DoneSkillIDs, id)
+		skill, _ := s.graph.Get(id)
+		return fmt.Sprintf("%s is pending again. Next: %s.", skill.Name, s.nextName(*p)), nil
+	})
+}
+
 func (s *Server) edit(w http.ResponseWriter, r *http.Request, fn func(*profile.Profile) (string, error)) {
 	if !s.parseForm(w, r) {
 		return
@@ -209,7 +240,7 @@ func (s *Server) edit(w http.ResponseWriter, r *http.Request, fn func(*profile.P
 		s.fail(w, "edit profile", err)
 		return
 	}
-	if err := s.store.Save(current); err != nil {
+	if err := s.saveProfileState(current); err != nil {
 		s.fail(w, "save profile", err)
 		return
 	}
@@ -307,4 +338,17 @@ func contains(ids []int, id int) bool {
 		}
 	}
 	return false
+}
+
+func dropInt(ids []int, id int) []int {
+	next := make([]int, 0, len(ids))
+	for _, existing := range ids {
+		if existing != id {
+			next = append(next, existing)
+		}
+	}
+	if len(next) == 0 {
+		return nil
+	}
+	return next
 }

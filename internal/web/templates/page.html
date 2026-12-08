@@ -12,6 +12,7 @@
       --card: #fffdf8;
       --line: #ddd4c4;
       --green: #0f6e56;
+      --green-soft: #e5f3ee;
     }
     * { box-sizing: border-box; }
     body {
@@ -66,6 +67,7 @@
     .row form { margin: 0; }
     .id { font-family: Consolas, monospace; font-size: 13px; }
     .note { display: block; font-size: 15px; }
+    .badge { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 8px; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -212,6 +214,7 @@
         {{range .Steps}}
         <li data-step="{{.ID}}">
           <strong>{{.Position}}. {{.Name}}</strong> <span class="id">#{{.ID}}</span>
+          {{if eq .Status "done"}}<span class="badge">Done</span>{{end}}
           <span class="note">{{.Because}} {{.Note}}</span>
         </li>
         {{end}}
@@ -220,7 +223,46 @@
     </section>
     <section>
       <h2>4. Progress check</h2>
-      <p class="pending">Marking a step done, and what happens when the path changes, will show here.</p>
+      {{if not .HasProfile}}
+      <p class="pending">Save a profile to mark steps done.</p>
+      {{else}}
+      {{if .Change}}
+      <p class="notice" data-change="1">The path changed.
+        {{if .Change.Added}}Added: {{.Change.Added}}.{{end}}
+        {{if .Change.Removed}}Removed: {{.Change.Removed}}.{{end}}
+        {{if .Change.KeptDone}}Still done: {{.Change.KeptDone}}.{{end}}
+        {{if .Change.Dropped}}Finished, but no longer on the path: {{.Change.Dropped}}.{{end}}
+      </p>
+      {{end}}
+      {{if .Finished}}
+      <p data-next="">You finished this path.</p>
+      {{else}}
+      <p>Next: <strong data-next="{{.Next.Name}}">{{.Next.Name}}</strong></p>
+      {{end}}
+      <ul class="skills">
+        {{range .Steps}}
+        <li data-step="{{.ID}}" {{if eq .Status "done"}}data-done="{{.ID}}"{{end}}>
+          <div class="row">
+            <div>
+              <strong>{{.Position}}. {{.Name}}</strong>
+              {{if eq .Status "done"}}<span class="badge">Done</span>{{else}}<span class="meta">Pending</span>{{end}}
+            </div>
+            {{if eq .Status "done"}}
+            <form method="post" action="/progress/undo">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button class="quiet" type="submit">Undo</button>
+            </form>
+            {{else}}
+            <form method="post" action="/progress/done">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button type="submit">Mark done</button>
+            </form>
+            {{end}}
+          </div>
+        </li>
+        {{end}}
+      </ul>
+      {{end}}
     </section>
     <section>
       <h2>5. Agent feature</h2>

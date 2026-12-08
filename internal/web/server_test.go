@@ -74,6 +74,31 @@ func TestLearningPathPutsAPIBeforeREST(t *testing.T) {
 	}
 }
 
+func TestProgressSurvivesAPathChange(t *testing.T) {
+	srv := discardServer(t)
+	postThenGet(t, srv, "/profile/sample", nil)
+	body := postThenGet(t, srv, "/progress/done", url.Values{"id": {"221"}})
+	if !strings.Contains(body, `data-done="221"`) {
+		t.Fatal("API should be marked done")
+	}
+	if !strings.Contains(body, `data-next="Docker"`) {
+		t.Fatal("Docker should be next")
+	}
+	body = postThenGet(t, srv, "/gap/remove", url.Values{"id": {"13"}})
+	if !strings.Contains(body, `data-change="1"`) || !strings.Contains(body, "Removed") || !strings.Contains(body, "Docker") {
+		t.Fatal("expected Docker to leave the path")
+	}
+	if strings.Contains(body, `data-step="13"`) {
+		t.Fatal("Docker should not still be a step")
+	}
+	if !strings.Contains(body, `data-done="221"`) || !strings.Contains(body, "Still done") {
+		t.Fatal("API should stay done")
+	}
+	if !strings.Contains(body, `data-next="Golang"`) {
+		t.Fatal("Golang should be next after Docker leaves")
+	}
+}
+
 func TestRejectsABlankProfile(t *testing.T) {
 	srv := discardServer(t)
 	body := postThenGet(t, srv, "/profile", url.Values{

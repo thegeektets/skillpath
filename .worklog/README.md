@@ -63,8 +63,20 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** parent before child, then name.
 - **Why:** The sequence uses the tree without inventing requirements. A parent that is not in the gap does not block the child. Trade-off: the name tie-break is arbitrary, which is the thing the agent feature can argue with.
 - **Agent's role:** The agent wrote the ordering and a test where Express.js follows Node.js and JavaScript. The page renders that order directly.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `f1b511f`
 - **Looking back:** Same rule. A hand-tuned order per goal would drift away from the tree.
+
+### D5. Keep finished steps when the path moves
+
+- **When:** day 5
+- **Area:** data, interface
+- **Context:** A learner can mark a step done and needs to see what comes next. Adding or removing a skill, or switching goals, changes the path while some steps are already done.
+- **Options considered:** forget finished steps whenever the gap changes; rebuild the whole path and drop every checkmark; keep finished steps that are still in the gap and say which steps were added, removed, or dropped.
+- **Choice:** keep the checkmarks that still apply, and show the diff. The first path is not called a change. The same set of skills keeps its order.
+- **Why:** The useful question is "what happens to my progress", not "start over". Trade-off: a finished step that leaves the goal is cleared, so the checkmark is not a permanent skill on the profile. Adding the skill to the profile is a separate action.
+- **Agent's role:** The agent implemented the reconcile function and the mark-done controls. A test marks API done, removes Docker, and checks that API stays done and Docker is reported as removed.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same rule. I would also write the change into a short history instead of keeping only the latest one.
 
 ## Anything else
 
