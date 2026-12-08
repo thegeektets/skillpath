@@ -87,7 +87,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** the model may only return a permutation of the current steps. The learner accepts that order. Empty key, timeout with one retry, HTTP errors, and an invalid order all show a reason and restore the taxonomy order. A button simulates the timeout without a network call.
 - **Why:** A bad response cannot add a skill that is not on the path. The demo can show the failure without waiting for a real outage. Trade-off: the model cannot invent a goal that is not in the catalog.
 - **Agent's role:** The coding agent wrote the client, the permutation check, and the fallback copy. The failure text is on the page, not only in the log.
-- **Commits:** recorded after this commit
+- **Commits:** `c09f161`
 - **Looking back:** Same split. A second model call that drafts a custom goal would be an extension on top of this.
 
 ## Anything else
