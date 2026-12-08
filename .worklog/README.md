@@ -99,7 +99,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** load `.env` from the working directory. Variables already in the environment win. A missing file is ignored.
 - **Why:** `.env.example` is already in the repo and `.env` is gitignored, so the key stays out of history. Trade-off: a small parser instead of a library, so the module stays on the standard library.
 - **Agent's role:** The agent added the loader and a test that an existing variable is not replaced. No key was written into the repo.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `4647339`
 - **Looking back:** Same choice. A dotenv library would not be worth a dependency for four variables.
 
 ## Anything else
