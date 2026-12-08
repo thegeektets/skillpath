@@ -1,0 +1,35 @@
+# Work log
+
+Decisions for skillpath. Each one landed in the same commit as the code that carries it out. Commit messages end with `Decision: Dx`.
+
+No names, emails, or account ids in this file.
+
+## About your build
+
+| | |
+|---|---|
+| Stack you built in | Go (standard library) |
+| Interface (API, CLI, UI, other) | Server-rendered UI on `net/http` |
+| Coding agent(s) and model(s) | Cursor, Grok 4.7 |
+| LLM used in the agent feature | Not chosen yet |
+| Extensions built, if any | None |
+
+Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
+
+## Decisions
+
+### D1. One standard-library HTTP server
+
+- **When:** day 5
+- **Area:** architecture, interface
+- **Context:** Nothing was built yet. The demo is a screen recording of five capabilities, and the score depends on idiomatic Go. The starter kit is not a service.
+- **Options considered:** a CLI; a third-party router and template stack; one `net/http` binary with `html/template`.
+- **Choice:** one binary, standard library only, server-rendered pages.
+- **Why:** A page is readable in a short recording. The standard library is the usual Go style for a service this size, and it avoids pretending framework habits are ours. Trade-off: no client-side app and no asset build.
+- **Agent's role:** The agent was told to scaffold this module, keep the dependency list empty, and use pages rather than a JSON-only API.
+- **Commits:** recorded in the following decision entry once the hash exists
+- **Looking back:** Same choice with more time. A JSON API beside the pages would still be standard library.
+
+## Anything else
+
+Started the day before the deadline. Earlier days have no commits because the service had not been started.

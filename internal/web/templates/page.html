@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>skillpath</title>
+  <style>
+    :root {
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --paper: #f3efe4;
+      --card: #fffdf8;
+      --line: #ddd4c4;
+      --green: #0f6e56;
+      --green-soft: #e5f3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.5 "Segoe UI", sans-serif;
+    }
+    header, main { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+    header { padding-bottom: 0; }
+    .mark {
+      margin: 0;
+      font-family: Consolas, monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      font-size: 13px;
+    }
+    h1 { font-size: 34px; line-height: 1.15; margin: 8px 0; }
+    h2 { font-size: 20px; margin: 0 0 8px; }
+    p { margin: 0 0 12px; }
+    .lede { color: var(--muted); max-width: 62ch; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 18px 8px;
+      margin-bottom: 14px;
+    }
+    .pending { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="mark">skillpath · Go</p>
+    <h1>A learning path from the skills you already have.</h1>
+    <p class="lede">The skill file is a taxonomy, not a prerequisite graph. A goal names the skills it needs. Parent links only say what you are already partway through.</p>
+  </header>
+  <main>
+    <section>
+      <h2>1. Skill profile</h2>
+      <p class="pending">Skills, levels, experience, and a goal will be stored here.</p>
+    </section>
+    <section>
+      <h2>2. Gap analysis</h2>
+      <p class="pending">Missing skills for the goal will be listed here. You will be able to add and remove skills.</p>
+    </section>
+    <section>
+      <h2>3. Learning path</h2>
+      <p class="pending">Steps for the missing skills will show here.</p>
+    </section>
+    <section>
+      <h2>4. Progress check</h2>
+      <p class="pending">Marking a step done, and what happens when the path changes, will show here.</p>
+    </section>
+    <section>
+      <h2>5. Agent feature</h2>
+      <p class="pending">An LLM will argue with the step order. If that call fails, the page will say so and keep a non-LLM path.</p>
+    </section>
+  </main>
+</body>
+</html>
