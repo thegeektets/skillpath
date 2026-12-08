@@ -388,7 +388,23 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request, flash string) 
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/?page="+formPage(r), http.StatusSeeOther)
+}
+
+func knownPage(page string) string {
+	switch page {
+	case "gap", "path", "progress", "agent":
+		return page
+	default:
+		return "profile"
+	}
+}
+
+func formPage(r *http.Request) string {
+	if r.Form == nil {
+		return "profile"
+	}
+	return knownPage(r.Form.Get("page"))
 }
 
 func takeFlash(w http.ResponseWriter, r *http.Request) string {

@@ -114,6 +114,18 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Commits:** `5ac8ee2`
 - **Looking back:** Same choice. A second column on a wide screen would be polish, not a different decision.
 
+### D9. Show the five sections as ordered pages
+
+- **When:** day 5
+- **Area:** interface
+- **Context:** After the restyle, the five sections were still one long scroll. The recording walks them in order: profile, gap, path, progress, then the agent.
+- **Options considered:** leave the scroll; switch sections with client script; give each section its own address and keep the others in the document.
+- **Choice:** `/?page=` selects the visible section. A tab bar and a Next button follow that order. A form comes back to the section that submitted it. The introduction is only on the first page.
+- **Why:** One section fills the screen, and the page still works with no script. The other sections stay in the HTML, so the checks that read the whole document still see every heading. Trade-off: the gap and the path are not on screen together.
+- **Agent's role:** The agent added the page query, the tabs, and the pager, then opened profile, gap, and progress in the browser. A save from the gap returns to the gap.
+- **Commits:** recorded when the next entry is written
+- **Looking back:** Same split. Two sections side by side would need a wider layout than the recording uses.
+
 ## Anything else
 
 Built on the last day, so the log does not span earlier days. No extensions. One local learner. The non-LLM path is the taxonomy order from D4. The model key, if you use one, belongs in `.env` and nowhere else.

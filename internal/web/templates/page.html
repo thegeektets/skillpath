@@ -68,6 +68,42 @@
     }
     p { margin: 0 0 12px; }
     .lede { color: var(--muted); max-width: 62ch; font-size: 17px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin: 20px 0 4px;
+      overflow-x: auto;
+    }
+    .tabs a {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .tabs a span {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+    .tabs a.on {
+      background: var(--card);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    section.panel { display: none; }
+    body[data-page="profile"] #profile,
+    body[data-page="gap"] #gap,
+    body[data-page="path"] #path,
+    body[data-page="progress"] #progress,
+    body[data-page="agent"] #agent { display: block; }
     section {
       background: var(--card);
       border: 1px solid var(--line);
@@ -75,6 +111,30 @@
       padding: 22px 22px 8px;
       margin: 16px 0;
       box-shadow: 0 1px 0 rgba(27, 25, 22, 0.04);
+    }
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .pager a { text-decoration: none; font-weight: 650; }
+    .pager .back { color: var(--muted); padding: 10px 4px; }
+    .pager .forward {
+      background: var(--ink);
+      color: #f6f1e6;
+      border-radius: 999px;
+      padding: 10px 18px;
+      text-align: right;
+    }
+    .pager .forward span {
+      display: block;
+      font-weight: 450;
+      font-size: 12px;
+      color: #d7c7a4;
     }
     .section-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
     .num {
@@ -212,7 +272,7 @@
     }
   </style>
 </head>
-<body>
+<body data-page="{{.Page}}">
   <div class="top">
     <div class="top-inner">
       <p class="mark">skillpath</p>
@@ -220,12 +280,22 @@
     </div>
   </div>
   <div class="wrap">
+    {{if eq .Page "profile"}}
     <h1>A learning path from the skills you already have.</h1>
     <p class="lede">The skill file is a taxonomy, not a prerequisite graph. A goal names the skills it needs. Parent links only say what you are already partway through.</p>
+    {{end}}
 
     {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
 
-    <section>
+    <nav class="tabs" aria-label="Sections">
+      <a href="/?page=profile" {{if eq .Page "profile"}}class="on" aria-current="page"{{end}}><span>01</span>Profile</a>
+      <a href="/?page=gap" {{if eq .Page "gap"}}class="on" aria-current="page"{{end}}><span>02</span>Gap</a>
+      <a href="/?page=path" {{if eq .Page "path"}}class="on" aria-current="page"{{end}}><span>03</span>Path</a>
+      <a href="/?page=progress" {{if eq .Page "progress"}}class="on" aria-current="page"{{end}}><span>04</span>Progress</a>
+      <a href="/?page=agent" {{if eq .Page "agent"}}class="on" aria-current="page"{{end}}><span>05</span>Agent</a>
+    </nav>
+
+    <section id="profile" class="panel">
       <div class="section-head">
         <span class="num">01</span>
         <div>
@@ -234,6 +304,7 @@
         </div>
       </div>
       <form method="post" action="/profile">
+        <input type="hidden" name="page" value="profile">
         <div class="grid">
           <div>
             <label for="display_name">Display name</label>
@@ -259,6 +330,7 @@
       {{if not .HasProfile}}
       <div class="actions">
         <form method="post" action="/profile/sample">
+          <input type="hidden" name="page" value="profile">
           <button class="quiet" type="submit">Load the demo profile</button>
         </form>
       </div>
@@ -275,6 +347,7 @@
               <span class="note">{{.Level}}, {{.Years}}. {{if .OnGoal}}<span class="badge">Required by this goal.</span>{{else}}<span class="pill">Not required by this goal.</span>{{end}}</span>
             </div>
             <form method="post" action="/skills/remove">
+              <input type="hidden" name="page" value="profile">
               <input type="hidden" name="id" value="{{.ID}}">
               <button class="quiet" type="submit">Remove</button>
             </form>
@@ -286,6 +359,7 @@
       </ul>
       <h3>Add a skill you already have</h3>
       <form class="fields" method="post" action="/skills/add">
+        <input type="hidden" name="page" value="profile">
         <div class="field">
           <label for="skill_id">Skill</label>
           <select id="skill_id" name="id">
@@ -305,12 +379,17 @@
         <button type="submit">Add skill</button>
       </form>
       <form method="post" action="/profile/reset">
+        <input type="hidden" name="page" value="profile">
         <button class="quiet danger" type="submit">Delete profile</button>
       </form>
       {{end}}
+      <nav class="pager">
+        <span></span>
+        <a class="forward" href="/?page=gap">Next<span>Gap analysis</span></a>
+      </nav>
     </section>
 
-    <section>
+    <section id="gap" class="panel">
       <div class="section-head">
         <span class="num">02</span>
         <div>
@@ -336,6 +415,7 @@
               <span class="note">{{.Note}}</span>
             </div>
             <form method="post" action="/gap/remove">
+              <input type="hidden" name="page" value="gap">
               <input type="hidden" name="id" value="{{.ID}}">
               <button class="quiet" type="submit">Remove from goal</button>
             </form>
@@ -354,6 +434,7 @@
               <span class="note">{{.Note}}</span>
             </div>
             <form method="post" action="/gap/remove">
+              <input type="hidden" name="page" value="gap">
               <input type="hidden" name="id" value="{{.ID}}">
               <button class="quiet" type="submit">Remove from goal</button>
             </form>
@@ -364,6 +445,7 @@
       {{end}}
       <h3>Add a skill to this goal</h3>
       <form class="fields" method="post" action="/gap/add">
+        <input type="hidden" name="page" value="gap">
         <div class="field">
           <label for="gap_skill">Skill</label>
           <select id="gap_skill" name="id">
@@ -373,9 +455,13 @@
         <button type="submit">Add to goal</button>
       </form>
       {{end}}
+      <nav class="pager">
+        <a class="back" href="/?page=profile">Back</a>
+        <a class="forward" href="/?page=path">Next<span>Learning path</span></a>
+      </nav>
     </section>
 
-    <section>
+    <section id="path" class="panel">
       <div class="section-head">
         <span class="num">03</span>
         <div>
@@ -404,9 +490,13 @@
         {{end}}
       </ol>
       {{end}}
+      <nav class="pager">
+        <a class="back" href="/?page=gap">Back</a>
+        <a class="forward" href="/?page=progress">Next<span>Progress check</span></a>
+      </nav>
     </section>
 
-    <section>
+    <section id="progress" class="panel">
       <div class="section-head">
         <span class="num">04</span>
         <div>
@@ -448,11 +538,13 @@
             </div>
             {{if eq .Status "done"}}
             <form method="post" action="/progress/undo">
+              <input type="hidden" name="page" value="progress">
               <input type="hidden" name="id" value="{{.ID}}">
               <button class="quiet" type="submit">Undo</button>
             </form>
             {{else}}
             <form method="post" action="/progress/done">
+              <input type="hidden" name="page" value="progress">
               <input type="hidden" name="id" value="{{.ID}}">
               <button type="submit">Mark done</button>
             </form>
@@ -462,9 +554,13 @@
         {{end}}
       </ul>
       {{end}}
+      <nav class="pager">
+        <a class="back" href="/?page=path">Back</a>
+        <a class="forward" href="/?page=agent">Next<span>Agent feature</span></a>
+      </nav>
     </section>
 
-    <section>
+    <section id="agent" class="panel">
       <div class="section-head">
         <span class="num">05</span>
         <div>
@@ -493,6 +589,7 @@
         <p>That is already the path order.</p>
         {{else}}
         <form method="post" action="/agent/accept">
+          <input type="hidden" name="page" value="path">
           <button type="submit">Use this order</button>
         </form>
         {{end}}
@@ -501,13 +598,16 @@
       {{if .Steps}}
       <div class="actions">
         <form method="post" action="/agent/challenge">
+          <input type="hidden" name="page" value="agent">
           <button type="submit">Ask the agent to challenge this order</button>
         </form>
         <form method="post" action="/agent/fallback">
+          <input type="hidden" name="page" value="agent">
           <button class="quiet" type="submit">Show what a failed call looks like</button>
         </form>
         {{if eq .OrderSource "agent"}}
         <form method="post" action="/agent/reset">
+          <input type="hidden" name="page" value="agent">
           <button class="quiet" type="submit">Back to taxonomy order</button>
         </form>
         {{end}}
@@ -516,6 +616,10 @@
       <p>There are no missing steps to reorder.</p>
       {{end}}
       {{end}}
+      <nav class="pager">
+        <a class="back" href="/?page=progress">Back</a>
+        <span></span>
+      </nav>
     </section>
   </div>
 </body>

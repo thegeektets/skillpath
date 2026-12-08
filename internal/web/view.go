@@ -13,6 +13,7 @@ import (
 )
 
 type pageData struct {
+	Page          string
 	HasProfile    bool
 	Notice        string
 	Profile       profileView
@@ -100,6 +101,7 @@ func (s *Server) page(r *http.Request, notice string) (pageData, error) {
 		return pageData{}, err
 	}
 	data := pageData{
+		Page:   knownPage(r.URL.Query().Get("page")),
 		Notice: notice,
 		Levels: []string{profile.LevelBeginner, profile.LevelIntermediate, profile.LevelAdvanced},
 	}

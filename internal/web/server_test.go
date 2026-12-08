@@ -34,6 +34,21 @@ func TestEmptyHomeAsksForAProfile(t *testing.T) {
 	}
 }
 
+func TestSectionsOpenOneAtATime(t *testing.T) {
+	srv := discardServer(t)
+	body := get(t, srv, "/?page=gap")
+	if !strings.Contains(body, `data-page="gap"`) {
+		t.Fatal("gap tab not selected")
+	}
+	if !strings.Contains(body, "Skill profile") || !strings.Contains(body, "Agent feature") {
+		t.Fatal("the other sections should stay in the document")
+	}
+	body = postThenGet(t, srv, "/profile/sample", url.Values{"page": {"progress"}})
+	if !strings.Contains(body, `data-page="progress"`) {
+		t.Fatal("a form should return to the section it came from")
+	}
+}
+
 func TestSampleProfileShowsTheSQLHeadStart(t *testing.T) {
 	srv := discardServer(t)
 	body := postThenGet(t, srv, "/profile/sample", nil)
