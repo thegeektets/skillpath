@@ -171,7 +171,7 @@ Home stack is Python. Go is on the medium list in `STACK_TIERS.md`.
 - **Choice:** no stored profile means empty inputs with placeholders, and no goal selected. The demo profile is still a button. A saved profile still fills the form.
 - **Why:** The recording starts from a blank page, then loads the demo on purpose. Trade-off: the first screen does not show a gap until someone saves or loads the demo.
 - **Agent's role:** The agent cleared the local profile and added the placeholders. The empty page was checked in the browser.
-- **Commits:** recorded when the next entry is written
+- **Commits:** `5c7439d`
 - **Looking back:** Same start. Remembering the last profile is still right after the first save.
 
 ## Anything else
